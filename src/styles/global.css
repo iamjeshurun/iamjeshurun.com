@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; }
 .topbar__actions { display: flex; gap: 4px 20px; align-items: center; }
 
 .dock {
-  position: fixed; z-index: 40; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+  position: fixed; z-index: 40; left: 50%;
   transform: translateX(-50%);
   display: flex; align-items: center; gap: 4px; padding: 5px; max-width: calc(100vw - 24px);
   overflow-x: auto; scrollbar-width: none; /* only scrolls at very large text sizes */
@@ -122,9 +122,19 @@ button { font: inherit; color: inherit; }
 .dock__sep { width: 1px; height: 22px; background: var(--line-strong); margin: 0 4px; }
 .dock .motion-toggle { border: 0; min-height: 44px; padding: 0 14px; }
 .dock .motion-toggle [data-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 899px) { .nav__links a { padding: 0 13px; } }
-/* Desktop: the dock sits top-centre so it never covers hero content; phones keep it within thumb reach. */
-@media (min-width: 900px) { .dock { top: 10px; bottom: auto; } .footer { padding-bottom: 48px; } }
+/* Desktop: the dock floats top-centre, clear of the hero's content. */
+@media (min-width: 900px) { .dock { top: 10px; } }
+/* Phones: a compact bar pinned to the top. It is sticky, not fixed, so it keeps its own space in the flow
+   and never sits over titles, text or actions; section links land below it (scroll-padding-top). */
+@media (max-width: 899px) {
+  html { scroll-padding-top: 64px; }
+  .dock {
+    position: sticky; top: 0; left: auto; transform: none; width: 100%; max-width: none;
+    justify-content: space-between; padding: 2px calc(var(--gutter) - 13px); padding-top: max(2px, env(safe-area-inset-top));
+    border-radius: 0; border-width: 0 0 1px; box-shadow: none; background: var(--bg); /* solid: nothing reads through it */
+  }
+  .nav__links a { padding: 0 13px; }
+}
 
 .motion-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: color var(--t-micro), border-color var(--t-micro); }
 .motion-toggle:hover { color: var(--text); border-color: var(--line-strong); }
@@ -163,7 +173,7 @@ button { font: inherit; color: inherit; }
 .contact__links a:hover { color: var(--accent-strong); padding-left: 6px; }
 .contact__links small { color: var(--text-3); font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; text-align: right; }
 
-.footer { padding: 32px var(--gutter) 112px; color: var(--text-3); font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; }
+.footer { padding: 32px var(--gutter) 48px; color: var(--text-3); font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; }
 
 /* ---------- Cross-document view transitions (preview frame → case-study header) ---------- */
 @view-transition { navigation: auto; }

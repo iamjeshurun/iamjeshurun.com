@@ -147,17 +147,12 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
   <section class="section" id="work" aria-labelledby="work-title">
     <div class="work">
       <aside class="work__aside" aria-label="Project index">
-        <p class="eyebrow">Index</p>
         <ol>
           {projects.map((p) => <li><a href={`#p-${p.id}`}><span>{n(p.data.order)}</span>{p.data.short}</a></li>)}
         </ol>
       </aside>
       <div>
-        <div class="work__head">
-          <p class="eyebrow">Selected work</p>
-          <h2 class="section__title" id="work-title">Four projects, end to end.</h2>
-          <p class="section__intro">I’m the only contributor to all four repositories. Each has a live demo, its code, and a write-up of the decisions behind it.</p>
-        </div>
+        <h2 class="sr-only" id="work-title">Selected work</h2>
         <div class="panels">
           {projects.filter((p) => p.data.workShot).map((p) => {
             const decision = p.data.decisions[p.data.featuredDecision ?? 0];
@@ -167,7 +162,6 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
                 <div class="wpanel__text">
                   <p class="panel__n">{n(p.data.order)} · {p.data.kind}</p>
                   <h3 class="wpanel__name" id={`pn-${p.id}`}>{p.data.name}</h3>
-                  <p class="wpanel__headline">{p.data.headline}</p>
                   <p class="wpanel__blurb">{p.data.blurb}</p>
                   <div class="wpanel__decision">
                     <h4>Engineering decision</h4>
@@ -328,31 +322,22 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
   @media (min-width: 1000px) { .work { grid-template-columns: 260px 1fr; gap: 72px; } }
   .work__aside { position: sticky; top: 32px; align-self: start; display: none; }
   @media (min-width: 1000px) { .work__aside { display: block; } }
-  .work__aside ol { list-style: none; padding: 0; margin: 20px 0 0; border-top: 1px solid var(--line); }
-  .work__aside a { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--text-3); font-weight: 500; transition: color var(--t-micro); }
-  .work__aside a span { font-family: var(--font-mono); font-size: 0.8125rem; }
-  .work__aside a:hover, .work__aside a[aria-current] { color: var(--text); }
+  /* The index is quiet navigation, not a second heading: small, borderless, one accent tick for the current panel. */
+  .work__aside ol { list-style: none; padding: 0; margin: 0; }
+  .work__aside a { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 4px; padding: 7px 0 7px 14px; text-decoration: none; color: var(--text-3); font-size: 0.875rem; font-weight: 500; transition: color var(--t-micro); }
+  .work__aside a span { font-family: var(--font-mono); font-size: 0.75rem; padding-top: 1px; }
+  .work__aside a:hover, .work__aside a[aria-current] { color: var(--text-2); }
   .work__aside a[aria-current] span { color: var(--accent); }
-  .work__aside a::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 1px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t-medium) var(--ease-out); }
-  .work__aside a[aria-current]::after { transform: scaleX(1); }
-  .work__head { margin-bottom: clamp(48px, 6vw, 80px); display: grid; gap: 14px; }
+  .work__aside a::before { content: ''; position: absolute; left: 0; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--accent); transform: scaleY(0); transition: transform var(--t-medium) var(--ease-out); }
+  .work__aside a[aria-current]::before { transform: scaleY(1); }
   .panels { display: grid; gap: clamp(96px, 12vw, 168px); }
-  .panels > *, .panel > *, .work__head > * { min-width: 0; }
+  .panels > * { min-width: 0; }
   .panel__shot { display: block; perspective: 1400px; margin-bottom: 32px; border-radius: var(--radius); }
   .panel__shot :global(.frame) { transform-origin: 50% 100%; will-change: transform; }
-  .panel__head { display: grid; gap: 10px 48px; }
-  .panel__head > * { min-width: 0; }
-  @media (min-width: 760px) { .panel__head { grid-template-columns: 1.1fr 1fr; } }
   .panel__n { font-family: var(--font-mono); color: var(--accent); font-size: 0.875rem; }
-  .panel__name { font-size: clamp(2rem, 3.4vw, 3rem); letter-spacing: -0.045em; line-height: 1; margin-top: 8px; }
-  .panel__purpose { font-size: 1.1875rem; line-height: 1.5; }
-  .panel__grid { display: grid; gap: 22px 48px; margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
-  .panel__grid > * { min-width: 0; }
-  @media (min-width: 760px) { .panel__grid { grid-template-columns: 1fr 1fr; } }
-  .panel__grid h4 { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
-  .panel__grid p { color: var(--text-2); }
   .panel__links { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-top: 26px; }
-  #work { padding-top: clamp(56px, 7vw, 96px); }
+  /* The hero hands straight over to the first project; no section heading in between. */
+  #work { padding-top: clamp(24px, 3vw, 48px); }
 
   /* Selected Work, refreshed: text and a real result side by side; screenshots arrive tilted and flatten. */
   .wpanel { display: grid; gap: 28px 56px; align-items: start; }
@@ -364,13 +349,13 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
     .wpanel:nth-child(even):not(.wpanel--wide) .wpanel__visual { order: -1; }
     .wpanel--wide { grid-template-columns: 1fr; }
     .wpanel--wide .wpanel__text { display: grid; grid-template-columns: 1.05fr 1fr; gap: 0 56px; align-items: start; }
-    .wpanel--wide .wpanel__text > :nth-child(-n+4) { grid-column: 1; }
-    .wpanel--wide .wpanel__decision { grid-column: 2; grid-row: 1 / span 4; margin-top: 30px; }
+    .wpanel--wide .wpanel__text > :nth-child(-n+3) { grid-column: 1; }
+    .wpanel--wide .wpanel__decision { grid-column: 2; grid-row: 1 / span 3; margin-top: 30px; }
     .wpanel--wide .panel__links { grid-column: 2; }
   }
   .wpanel__name { font-size: clamp(2rem, 3.4vw, 3rem); letter-spacing: -0.045em; line-height: 1; margin-top: 8px; }
-  .wpanel__headline { font-size: clamp(1.25rem, 1.8vw, 1.5rem); line-height: 1.3; letter-spacing: -0.02em; font-weight: 600; margin-top: 18px; max-width: 30ch; }
-  .wpanel__blurb { color: var(--text-2); margin-top: 10px; max-width: 52ch; }
+  /* One description per project. The hero already shows the headline, so this says what the project does. */
+  .wpanel__blurb { font-size: clamp(1.125rem, 1.5vw, 1.3125rem); line-height: 1.4; letter-spacing: -0.01em; margin-top: 18px; max-width: 40ch; }
   .wpanel__decision { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); max-width: 58ch; }
   .wpanel__decision h4 { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
   .wpanel__decision p { color: var(--text-2); }
@@ -381,5 +366,4 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
   .wpanel--wide .wpanel__visual :global(.frame--card) { border-radius: 14px; }
   .wpanel__visual :global(.frame--card img) { width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; display: block; } /* natural proportions: nothing important cropped */
   .wpanel__visual figcaption { color: var(--text-3); font-size: 0.875rem; line-height: 1.5; }
-  .section__title { letter-spacing: -0.05em; }
 </style>
