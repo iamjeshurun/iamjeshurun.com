@@ -5,10 +5,11 @@ stack: "Java · CLI · Docker"
 code: "https://github.com/iamjeshurun/offline-telemetry-java"
 public: true
 source: "https://github.com/iamjeshurun/offline-telemetry-java/blob/main/STATUS.md"
-milestones: [passing, passing, passing, pending]
+milestones: [passing, passing, passing, passing]
 decision:
   title: "Journal first, ingest idempotently"
   body: "A device writes each reading to a local journal with a sequence number, and the receiver ignores repeats. A lost acknowledgement just leads to a safe resend."
 evidence:
   - "After a committed upload lost its acknowledgement, the next sync went from 3 pending to 3 acknowledged. Receiver rows and first-ingestion times were unchanged."
-pending: "Behaviour when local storage fills, clocks drift, or many devices reconnect at once."
+  - "With a two-reading storage cap, keep-oldest and keep-newest retention, skewed clocks and two simultaneous reconnects, the receiver reported the sequence gaps. A forced disk-full write left no partial journal entry."
+pending: "Real devices, authentication, and a byte-level storage quota. The retention cap counts rows, not bytes."
