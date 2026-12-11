@@ -1,0 +1,16 @@
+order: 6
+name: "Durable job worker"
+kind: "Backend · Reliability"
+stack: "Java 21 · Spring Boot 3 · PostgreSQL 16 · Testcontainers"
+code: "https://github.com/iamjeshurun/durable-job-worker-java"
+public: false
+source: "https://github.com/iamjeshurun/durable-job-worker-java/blob/main/STATUS.md"
+milestones: [measured, passing, measured, pending]
+decision:
+  title: "Look up before retrying"
+  body: "When a ledger call times out after it may have committed, the worker looks the operation up by its digest instead of posting again. Leases carry fencing tokens, so a worker whose lease expired can’t complete the job."
+evidence:
+  - "Four concurrent workers drained 1,000 jobs with exactly one completion each."
+  - "Two kill drills against the real Rails ledger (reply lost after commit, and worker killed before its own commit) each ended with one ledger posting and no duplicate request."
+  - "In a seeded run that dropped 6 of 12 responses, blind retry against a non-idempotent ledger made 6 duplicate postings. Lookup made none, at the cost of 6 extra reads."
+pending: "Timed throughput and p95 queue delay, and fencing switched on and off in the seeded schedule."

@@ -37,6 +37,22 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
   await ctx.close();
 }
 
+/* ---------- Systems work: every build renders, and private repositories show no code link ---------- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  const sys = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#systems .build')];
+    return { rows: rows.length, eachHasPending: rows.every((r) => r.querySelector('.build__block--pending')), privateLinks: rows.filter((r) => r.querySelector('.build__private') && r.querySelector('.build__links a')).length };
+  });
+  const expected = (await import('node:fs')).readdirSync(new URL('../src/content/builds/', import.meta.url)).filter((f) => f.endsWith('.yaml')).length;
+  ok('systems work lists every build', sys.rows === expected && sys.rows > 0, `${sys.rows}/${expected}`);
+  ok('systems work: every build states what is not yet measured', sys.eachHasPending);
+  ok('systems work: private repositories have no code link', sys.privateLinks === 0);
+  await ctx.close();
+}
+
 /* ---------- Per-page structure, metadata, privacy, overflow ---------- */
 const internal = new Set();
 for (const [w, h] of [[1440, 900], [390, 844]]) {

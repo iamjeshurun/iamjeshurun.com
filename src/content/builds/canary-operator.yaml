@@ -1,0 +1,17 @@
+order: 8
+name: "Canary rollout operator"
+kind: "Cloud · Kubernetes"
+stack: "Rust · kube-rs · k3s · Traefik"
+code: "https://github.com/iamjeshurun/canary-operator-rust"
+public: false
+source: "https://github.com/iamjeshurun/canary-operator-rust/blob/main/STATUS.md"
+milestones: [measured, measured, measured, pending]
+decision:
+  title: "Keep rollout state in the cluster"
+  body: "All rollout state lives in the Kubernetes resource’s status, so a restarted operator picks up from that alone. Metrics older than 15 seconds never trigger an action."
+evidence:
+  - "A release returning 20% errors was rolled back 45.5 s after the rollout started, in two runs out of two. 15 replayed requests reached it before rollback."
+  - "When the operator was killed mid-rollout and restarted, its decision log was exactly advance 1, 2, 3, promote. No step was skipped or repeated."
+  - "With 30 s of injected metric lag, the operator held 11 times and never acted on stale data."
+pending: "A comparison of fixed and statistical rollback policies over 20 paired runs. Only a one-run smoke test exists so far."
+limits: "Local k3s with one replica per release and replayed load."

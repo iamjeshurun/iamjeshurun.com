@@ -1,12 +1,14 @@
 ---
 // The homepage (Option B): oversized masthead, short introduction, numbered project list, layered previews,
-// then Selected Work (each project paired with a real result from its public demo), About and Contact.
+// then Selected Work (each project paired with a real result from its public demo), Systems work (newer builds
+// without demos: decision, measured results, what's pending), About and Contact.
 // The optional Spatial view is rendered alongside it by src/pages/index.astro.
 import { getCollection } from 'astro:content';
 import Frame from './Frame.astro';
 import { Image } from 'astro:assets';
 import About from './About.astro';
 import Contact from './Contact.astro';
+import Builds from './Builds.astro';
 
 // Order comes from each project's `order` field: 01 InsightPulse, 02 Tracker, 03 Campus Health, 04 Risk.
 const projects = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
@@ -187,6 +189,7 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
     </div>
   </section>
 
+  <section class="section" id="systems" aria-labelledby="systems-title"><Builds /></section>
   <section class="section" id="about" aria-label="About"><About /></section>
   <section class="section" id="contact" aria-label="Contact" style="padding-top:0"><Contact /></section>
 
