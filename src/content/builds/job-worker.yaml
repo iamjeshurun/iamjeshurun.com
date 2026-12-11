@@ -3,7 +3,7 @@ name: "Durable job worker"
 kind: "Backend · Reliability"
 stack: "Java 21 · Spring Boot 3 · PostgreSQL 16 · Testcontainers"
 code: "https://github.com/iamjeshurun/durable-job-worker-java"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/durable-job-worker-java/blob/main/STATUS.md"
 milestones: [measured, passing, measured, pending]
 decision:

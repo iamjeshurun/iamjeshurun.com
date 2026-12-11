@@ -3,7 +3,7 @@ name: "Canary rollout operator"
 kind: "Cloud · Kubernetes"
 stack: "Rust · kube-rs · k3s · Traefik"
 code: "https://github.com/iamjeshurun/canary-operator-rust"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/canary-operator-rust/blob/main/STATUS.md"
 milestones: [measured, measured, measured, pending]
 decision:

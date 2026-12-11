@@ -3,7 +3,7 @@ name: "Settlement ledger"
 kind: "Finance · Backend"
 stack: "Ruby on Rails 8 · PostgreSQL 16 · Solid Queue"
 code: "https://github.com/iamjeshurun/ledger-rails"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/ledger-rails/blob/main/STATUS.md"
 milestones: [measured, measured, measured, pending]
 decision:
