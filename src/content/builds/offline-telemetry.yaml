@@ -1,0 +1,14 @@
+order: 10
+name: "Offline device telemetry"
+kind: "Health tech · Backend"
+stack: "Java · CLI · Docker"
+code: "https://github.com/iamjeshurun/offline-telemetry-java"
+public: false
+source: "https://github.com/iamjeshurun/offline-telemetry-java/blob/main/STATUS.md"
+milestones: [passing, passing, passing, pending]
+decision:
+  title: "Journal first, ingest idempotently"
+  body: "A device writes each reading to a local journal with a sequence number, and the receiver ignores repeats. A lost acknowledgement just leads to a safe resend."
+evidence:
+  - "After a committed upload lost its acknowledgement, the next sync went from 3 pending to 3 acknowledged. Receiver rows and first-ingestion times were unchanged."
+pending: "Behaviour when local storage fills, clocks drift, or many devices reconnect at once."

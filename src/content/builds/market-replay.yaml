@@ -1,0 +1,17 @@
+order: 7
+name: "Market-data replay"
+kind: "Finance · Systems"
+stack: "C++20 · CMake · GoogleTest · Python reference"
+code: "https://github.com/iamjeshurun/market-data-replay-cpp"
+public: false
+source: "https://github.com/iamjeshurun/market-data-replay-cpp/blob/main/STATUS.md"
+milestones: [measured, measured, measured, pending]
+decision:
+  title: "Stop publishing after a gap"
+  body: "When a sequence number is skipped, the order book is marked unreliable and publishes nothing until a snapshot or a checksum-verified checkpoint arrives. It doesn’t keep applying updates to a book that may be wrong."
+evidence:
+  - "The C++ book and an independent Python implementation produced identical checksums at all 7,001 compared points over 200,000 messages of pinned Bybit BTCUSDT data."
+  - "With one message dropped, the book was unreliable for exactly messages 1000–1199, then recovered to the same final checksum as the clean replay."
+  - "Order-flow imbalance across the gap: a naive book published 2 wrong values in 301 one-second windows. The protected book flagged 21 windows and published no wrong values."
+pending: "A full-day replay, and a benchmark of a flat-array book for latency and memory."
+limits: "The gap is a fixture: one dropped message in a 3,000-message stretch. This isn’t a claim about live trading."

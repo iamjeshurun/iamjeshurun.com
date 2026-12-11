@@ -37,4 +37,27 @@ const work = defineCollection({
     }),
 });
 
-export const collections = { work };
+// Systems work: one YAML file per build in src/content/builds/. These projects have no public demo or
+// screenshots yet, so they appear as a dense evidence list on the homepage rather than as case studies.
+// Every number in `evidence` must come from the repository's merged README or STATUS file; anything not
+// measured yet goes in `pending`. `public: false` hides the code link until the repository is public.
+const milestone = z.enum(['measured', 'passing', 'pending']);
+const builds = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/builds' }),
+  schema: z.object({
+    order: z.number(),
+    name: z.string(),
+    kind: z.string(),
+    stack: z.string(),
+    code: z.url(),
+    public: z.boolean(),
+    milestones: z.array(milestone).min(1).max(4),
+    decision: z.object({ title: z.string(), body: z.string() }),
+    evidence: z.array(z.string()),
+    pending: z.string(),
+    limits: z.string().optional(),
+    source: z.url(), // the merged file the evidence is copied from
+  }),
+});
+
+export const collections = { work, builds };

@@ -1,0 +1,15 @@
+order: 11
+name: "Verified document extraction"
+kind: "AI · Document processing"
+stack: "Python · Tesseract OCR · Docker"
+code: "https://github.com/iamjeshurun/document-extraction"
+public: false
+source: "https://github.com/iamjeshurun/document-extraction/blob/main/STATUS.md"
+milestones: [passing, passing, pending, pending]
+decision:
+  title: "Check fields before accepting them"
+  body: "Extracted invoice fields are accepted only when they pass consistency checks, such as line items adding up to the total. Everything else goes to a person."
+evidence:
+  - "Functional checks pass: every expected field was extracted from two synthetic layouts, and an invoice with an inconsistent total was sent to review."
+pending: "Accuracy on layouts the system has never seen, and a trained extractor. No accuracy figure is claimed yet."
+limits: "A balanced total is a consistency check. It can’t show that every OCR value is correct."

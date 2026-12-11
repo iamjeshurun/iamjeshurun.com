@@ -1,0 +1,17 @@
+order: 9
+name: "Support handoff agent"
+kind: "AI · Agents"
+stack: "Python · SQLite FTS5 · pytest"
+code: "https://github.com/iamjeshurun/support-handoff"
+public: false
+source: "https://github.com/iamjeshurun/support-handoff/blob/main/STATUS.md"
+milestones: [measured, measured, measured, pending]
+decision:
+  title: "No verified citation, no answer"
+  body: "An answer is withheld and escalated unless every cited line range actually contains the quoted text. Any write action needs an approval token."
+evidence:
+  - "On 16 held-out cases, escalation F1 was 0.74, against 0.67 for always escalating."
+  - "There were no invalid citations and no unapproved writes in either split."
+  - "A fresh agent continuing from a handoff repeated none of the searches already tried. Without the handoff it repeated 17."
+pending: "An LLM answer provider, and a study with human reviewers comparing search alone with the assistant."
+limits: "I wrote all 40 cases and the routing rules with every case in view, so the held-out numbers are not a blind estimate. Answers currently come from a deterministic extractive provider, not an LLM."

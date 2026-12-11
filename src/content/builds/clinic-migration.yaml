@@ -1,0 +1,13 @@
+order: 12
+name: "Clinic records migration"
+kind: "Health tech · Data"
+stack: "Python · SQLite"
+code: "https://github.com/iamjeshurun/clinic-migration-toolkit"
+public: false
+source: "https://github.com/iamjeshurun/clinic-migration-toolkit/blob/main/README.md"
+milestones: [pending, pending, pending, pending]
+decision:
+  title: "Make every import replayable"
+  body: "Each imported field keeps a record of where it came from, so rerunning an import keeps reviewers’ decisions and shows exactly which fields changed. It uses synthetic records only."
+evidence: []
+pending: "The first milestone, a replayable import, is in review. Nothing in this toolkit is measured yet. It recreates in public the approach from my Good Samaritan Clinic internship."

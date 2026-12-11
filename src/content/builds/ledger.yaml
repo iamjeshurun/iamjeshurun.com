@@ -1,0 +1,18 @@
+order: 5
+name: "Settlement ledger"
+kind: "Finance · Backend"
+stack: "Ruby on Rails 8 · PostgreSQL 16 · Solid Queue"
+code: "https://github.com/iamjeshurun/ledger-rails"
+public: false
+source: "https://github.com/iamjeshurun/ledger-rails/blob/main/STATUS.md"
+milestones: [measured, measured, measured, pending]
+decision:
+  title: "Let the database enforce the books"
+  body: "Double-entry rules live in PostgreSQL, not only in Rails: entries must balance at commit, and sealed operations can’t be changed or appended to. A request digest makes retries safe: a repeated request gets back the original receipt."
+evidence:
+  - "Two simultaneous identical requests returned one 201 and one 200 with identical receipts."
+  - "Raw SQL that tried to post an unbalanced entry, or add to a sealed operation, was rejected by the database."
+  - "Two settlement feeds, 9 records: 2 posted automatically and 7 queued for review with a reason (duplicate, partial settlement, reversal). None were left unexplained."
+  - "Period close issued version 1, then a traced revision after late reviewer decisions. Cash moved from 3,750 to 3,200, and the −550 change equals the listed adjustments. Both versions re-render byte for byte."
+  - "51 RSpec examples pass."
+pending: "A timed comparison of the two close strategies (snapshot and lock) under concurrent writes."
