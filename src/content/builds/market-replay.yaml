@@ -3,7 +3,7 @@ name: "Market-data replay"
 kind: "Finance · Systems"
 stack: "C++20 · CMake · GoogleTest · Python reference"
 code: "https://github.com/iamjeshurun/market-data-replay-cpp"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/market-data-replay-cpp/blob/main/STATUS.md"
 milestones: [measured, measured, measured, pending]
 decision:

@@ -3,7 +3,7 @@ name: "Support handoff agent"
 kind: "AI · Agents"
 stack: "Python · SQLite FTS5 · pytest"
 code: "https://github.com/iamjeshurun/support-handoff"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/support-handoff/blob/main/STATUS.md"
 milestones: [measured, measured, measured, pending]
 decision:
