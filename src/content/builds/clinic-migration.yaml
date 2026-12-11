@@ -3,7 +3,7 @@ name: "Clinic records migration"
 kind: "Health tech · Data"
 stack: "Python · SQLite"
 code: "https://github.com/iamjeshurun/clinic-migration-toolkit"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/clinic-migration-toolkit/blob/main/README.md"
 milestones: [pending, pending, pending, pending]
 decision:

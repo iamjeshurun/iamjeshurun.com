@@ -3,7 +3,7 @@ name: "Offline device telemetry"
 kind: "Health tech · Backend"
 stack: "Java · CLI · Docker"
 code: "https://github.com/iamjeshurun/offline-telemetry-java"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/offline-telemetry-java/blob/main/STATUS.md"
 milestones: [passing, passing, passing, pending]
 decision:

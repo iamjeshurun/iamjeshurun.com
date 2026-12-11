@@ -3,7 +3,7 @@ name: "Verified document extraction"
 kind: "AI · Document processing"
 stack: "Python · Tesseract OCR · Docker"
 code: "https://github.com/iamjeshurun/document-extraction"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/document-extraction/blob/main/STATUS.md"
 milestones: [passing, passing, pending, pending]
 decision:
