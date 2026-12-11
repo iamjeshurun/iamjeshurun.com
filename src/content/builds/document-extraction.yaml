@@ -3,13 +3,14 @@ name: "Verified document extraction"
 kind: "AI · Document processing"
 stack: "Python · Tesseract OCR · Docker"
 code: "https://github.com/iamjeshurun/document-extraction"
-public: false
+public: true
 source: "https://github.com/iamjeshurun/document-extraction/blob/main/STATUS.md"
-milestones: [passing, passing, pending, pending]
+milestones: [passing, passing, measured, pending]
 decision:
   title: "Check fields before accepting them"
   body: "Extracted invoice fields are accepted only when they pass consistency checks, such as line items adding up to the total. Everything else goes to a person."
 evidence:
-  - "Functional checks pass: every expected field was extracted from two synthetic layouts, and an invoice with an inconsistent total was sent to review."
-pending: "Accuracy on layouts the system has never seen, and a trained extractor. No accuracy figure is claimed yet."
-limits: "A balanced total is a consistency check. It can’t show that every OCR value is correct."
+  - "On 100 real receipts from the public CORD dataset, all unseen in training, the trained classifier recognised 92 of 95 total labels, against 71 for hand-written rules."
+  - "After adding locale-aware amount parsing, totals were correct on 14 of 95 receipts through Tesseract OCR, and 58 of 95 when given the dataset’s annotated text. No receipt was wrongly accepted."
+pending: "Reliable OCR on photographed receipts, subtotal and tax on real documents, and local tax labels such as “PB1 (10%)”."
+limits: "A balanced total is a consistency check. It can’t show that every OCR value is correct. CORD has no invoice reference field, so no real receipt can be fully accepted yet."

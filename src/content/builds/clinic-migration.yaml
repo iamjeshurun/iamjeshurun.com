@@ -3,11 +3,14 @@ name: "Clinic records migration"
 kind: "Health tech · Data"
 stack: "Python · SQLite"
 code: "https://github.com/iamjeshurun/clinic-migration-toolkit"
-public: false
-source: "https://github.com/iamjeshurun/clinic-migration-toolkit/blob/main/README.md"
-milestones: [pending, pending, pending, pending]
+public: true
+source: "https://github.com/iamjeshurun/clinic-migration-toolkit/blob/main/STATUS.md"
+milestones: [measured, passing, passing, pending]
 decision:
   title: "Make every import replayable"
   body: "Each imported field keeps a record of where it came from, so rerunning an import keeps reviewers’ decisions and shows exactly which fields changed. It uses synthetic records only."
-evidence: []
-pending: "The first milestone, a replayable import, is in review. Nothing in this toolkit is measured yet. It recreates in public the approach from my Good Samaritan Clinic internship."
+evidence:
+  - "A 260-row synthetic batch stored 1,537 field values and raised 23 exceptions. Replaying it unchanged stored nothing new, and a revision batch replaced 23 fields, each with a history row."
+  - "An interrupted import rolled back, and replay matched a clean rebuild. An unchanged approval survived, and a revised value went back to review."
+  - "The reviewer handoff packet for a synthetic batch matched the expected fixture byte for byte, and exporting it left the database unchanged."
+pending: "Validation on real clinical data, and an interchange export, which needs an agreed downstream workflow. It recreates in public the approach from my Good Samaritan Clinic internship, using synthetic records only."
