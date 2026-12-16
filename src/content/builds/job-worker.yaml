@@ -5,7 +5,7 @@ stack: "Java 21 · Spring Boot 3 · PostgreSQL 16 · Testcontainers"
 code: "https://github.com/iamjeshurun/durable-job-worker-java"
 public: true
 source: "https://github.com/iamjeshurun/durable-job-worker-java/blob/main/STATUS.md"
-milestones: [measured, passing, measured, pending]
+milestones: [measured, passing, measured, measured]
 decision:
   title: "Look up before retrying"
   body: "When a ledger call times out after it may have committed, the worker looks the operation up by its digest instead of posting again. Leases carry fencing tokens, so a worker whose lease expired can’t complete the job."
@@ -13,4 +13,6 @@ evidence:
   - "Four concurrent workers drained 1,000 jobs with exactly one completion each."
   - "Two kill drills against the real Rails ledger (reply lost after commit, and worker killed before its own commit) each ended with one ledger posting and no duplicate request."
   - "In a seeded run that dropped 6 of 12 responses, blind retry against a non-idempotent ledger made 6 duplicate postings. Lookup made none, at the cost of 6 extra reads."
-pending: "Timed throughput and p95 queue delay, and fencing switched on and off in the seeded schedule."
+  - "M4 timed blind-vs-lookup comparison (make m4 SEED=42, 200 jobs, 1 worker, 31 dropped responses at 20%, idempotent in-process ledger): lookup achieved 11.0 jobs/s, 8.31 s p50 / 15.17 s p95 delay, 200 POSTs + 31 GETs, and 0 duplicates vs blind at 10.3 jobs/s, 8.78 s p50 / 15.65 s p95 delay, and 231 POSTs (0 duplicates against the idempotent ledger; 9 non-timed JUnit tests pass)."
+pending: "Timed fencing on vs off with stale workers, multi-worker runs and crash schedules in M4, and an idle-machine make test rerun (one SIGKILL drill test failed once under heavy host load at fence 3 vs expected 2 and passed on rerun)."
+limits: "Timed M4 runs reflect one worker against an in-process idempotent contract ledger on a loaded Mac (host load 6–8), so timings are illustrative."

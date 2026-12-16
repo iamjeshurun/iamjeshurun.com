@@ -5,7 +5,7 @@ stack: "Rust · kube-rs · k3s · Traefik"
 code: "https://github.com/iamjeshurun/canary-operator-rust"
 public: true
 source: "https://github.com/iamjeshurun/canary-operator-rust/blob/main/STATUS.md"
-milestones: [measured, measured, measured, pending]
+milestones: [measured, measured, measured, measured]
 decision:
   title: "Keep rollout state in the cluster"
   body: "All rollout state lives in the Kubernetes resource’s status, so a restarted operator picks up from that alone. Metrics older than 15 seconds never trigger an action."
@@ -13,5 +13,7 @@ evidence:
   - "A release returning 20% errors was rolled back 45.5 s after the rollout started, in two runs out of two. 15 replayed requests reached it before rollback."
   - "When the operator was killed mid-rollout and restarted, its decision log was exactly advance 1, 2, 3, promote. No step was skipped or repeated."
   - "With 30 s of injected metric lag, the operator held 11 times and never acted on stale data."
-pending: "A comparison of fixed and statistical rollback policies over 20 paired runs. Only a one-run smoke test exists so far."
-limits: "Local k3s with one replica per release and replayed load."
+  - "M4 policy comparison (160 paired runs at 1% background errors, 8% threshold, 20-request minimum, relative-latency rule): 0 false rollbacks and 0 missed faults for both policies. Fixed decided every run; Wilson evidence paused at the 120 s deadline in 20/20 low-traffic healthy runs (and 2/20 normal healthy, 5/40 faulty) and caught faulty low-traffic releases with roughly half the exposure (mean 10.5 canary requests and 2.4 5xx vs 21.1 and 4.5 for fixed)."
+  - "Code hardening (commit 5da769b): optimistic CAS resourceVersion ownership fencing before mutating routed targets, strict Prometheus text-exposition parsing with resolved histogram p95 bounds, generic RolloutSpec port, readinessPath, releaseEnv, and env configuration, and 30/30 passing unit tests."
+pending: "An in-cluster operator image and RBAC manifest (currently run as a host process), and testing smaller minRequests or noise closer to the threshold to probe where fixed-threshold false rollbacks begin."
+limits: "Local k3s with one replica per release and replayed load. An earlier 87-run N=20 attempt under an absolute latency rule on a loaded host falsely rolled back 32/40 normal healthy canaries; judging latency relative to stable fixed that across all 160 runs (including 31 runs ending above host load 8)."

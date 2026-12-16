@@ -5,7 +5,7 @@ stack: "Ruby on Rails 8 · PostgreSQL 16 · Solid Queue"
 code: "https://github.com/iamjeshurun/ledger-rails"
 public: true
 source: "https://github.com/iamjeshurun/ledger-rails/blob/main/STATUS.md"
-milestones: [measured, measured, measured, pending]
+milestones: [measured, measured, measured, measured]
 decision:
   title: "Let the database enforce the books"
   body: "Double-entry rules live in PostgreSQL, not only in Rails: entries must balance at commit, and sealed operations can’t be changed or appended to. A request digest makes retries safe: a repeated request gets back the original receipt."
@@ -14,5 +14,7 @@ evidence:
   - "Raw SQL that tried to post an unbalanced entry, or add to a sealed operation, was rejected by the database."
   - "Two settlement feeds, 9 records: 2 posted automatically and 7 queued for review with a reason (duplicate, partial settlement, reversal). None were left unexplained."
   - "Period close issued version 1, then a traced revision after late reviewer decisions. Cash moved from 3,750 to 3,200, and the −550 change equals the listed adjustments. Both versions re-render byte for byte."
+  - "M4 timed cutoff comparison (make m4 SEED=42 RUNS=10, 400 postings per strategy on throwaway PostgreSQL 16): :snapshot closed in 0.089 s median / 1.455 s max with 0.068 s median writer stall, 165 ops in v1, and 235 adjustments vs :lock at 0.533 s median / 0.813 s max close, 0.478 s median writer stall, 196 ops in v1, and 204 adjustments. Both had 0 unexplained differences and unchanged v1 bytes in every run."
   - "51 RSpec examples pass."
-pending: "A timed comparison of the two close strategies (snapshot and lock) under concurrent writes."
+pending: "Auto-re-pairing late-arriving feed counterparts (currently queued as missing counterpart), measuring the steady-state commit throughput cost of the deferred balance trigger, and re-running :snapshot’s 1.455 s outlier with per-step timing."
+limits: "Timed M4 cutoff figures come from one Docker host (container 1-minute load 1.63–1.69, Mac host load 9–15) and are illustrative."
