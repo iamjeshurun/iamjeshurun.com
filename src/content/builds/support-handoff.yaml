@@ -11,7 +11,7 @@ decision:
   body: "An answer is withheld and escalated unless every cited line range actually contains the quoted text. Any write action needs an approval token."
 evidence:
   - "40-case extractive baseline (24 dev, 16 held-out): escalation F1 was 0.74 on held-out (against 0.67 for always escalating), with 0 invalid citations and 0 unapproved writes in either split."
-  - "Across all 27 escalated cases in M3, a fresh agent continuing from a handoff completed 27/27 with 0 repeated queries. Without the handoff it repeated 17."
+  - "Across all 27 escalated cases in M3, a fresh agent continuing from a handoff completed 27/27 with 0 repeated queries. Without the handoff it repeated 13."
   - "Vector/hybrid RAG and LLM backends: combining SQLite FTS5 BM25 with Chroma (all-MiniLM-L6-v2) via reciprocal-rank fusion raised recall@5 from 0.83 to 0.92 on dev and 0.62 to 0.75 on held-out. OpenAI (gpt-4.1-mini), Ollama (qwen2.5:3b), and mock backends all run behind the same line-span citation verifier and approval gate (after a dev-only scope prompt revision, gpt-4.1-mini + hybrid scored 0.92 dev and 0.75 held-out escalation F1 with 10/12 and 6/8 answerable cases answered and 0 unapproved writes; qwen2.5:3b on CPU passed only 40% of citation checks)."
   - "Stdio MCP server (python -m support_handoff.mcp_server) exposes search_docs, read_doc, search_logs, get_ticket, answer_case, and reopen_ticket (gated by pre-configured SH_APPROVED_TICKETS); 26/26 tests pass alongside CI mock RAG evaluation."
 pending: "Blinded human grading of LLM answers, and the M4 study with human reviewers comparing search alone with the assistant."
