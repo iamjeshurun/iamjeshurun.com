@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4321';
 const SITE = 'https://iamjeshurun.com';
-const PAGES = ['/', '/work/internship-tracker/', '/work/campus-health/', '/work/insightpulse/', '/work/portfolio-risk/'];
+const PAGES = ['/', '/work/regression-finder/', '/work/internship-tracker/', '/work/campus-health/', '/work/insightpulse/', '/work/portfolio-risk/'];
 // Public pages must show no phone number and no email address other than PUBLIC_EMAIL. Extra private terms (e.g. legal name) can be
 // listed in scripts/private-terms.json, which is git-ignored so the terms themselves are never published.
 const PRIVATE_TERMS = new URL('./private-terms.json', import.meta.url);
@@ -27,7 +27,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const pdf = await r.get(BASE + '/resume.pdf');
   const same = Buffer.compare(Buffer.from(await pdf.body()), readFileSync(new URL('../public/resume.pdf', import.meta.url))) === 0;
   ok('résumé served unchanged as PDF', pdf.status() === 200 && /pdf/.test(pdf.headers()['content-type'] || '') && same);
-  for (const f of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/favicon.svg', '/og/home.png']) {
+  for (const f of ['/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/favicon.svg', '/og/home.png', '/og/regression-finder.png']) {
     const res = await r.get(BASE + f); ok(`file ${f}`, res.status() === 200, String(res.status()));
   }
   const sm = await (await r.get(BASE + '/sitemap-0.xml')).text();
@@ -114,11 +114,36 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await ctx.close();
 }
 
+/* ---------- Regression Finder illustrated replay ---------- */
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.locator('.rf-feature').click();
+  await page.waitForURL('**/work/regression-finder/');
+  await page.locator('[data-quick]').click();
+  await page.locator('[data-step]').filter({ hasText: '01' }).waitFor();
+  const play = page.locator('[data-play]');
+  ok('mobile play shortcut starts the demo', (await play.innerText()) === 'Pause');
+  await play.click();
+  await page.locator('[data-next]').click();
+  ok('next shows the sequential control', (await page.locator('[data-step]').innerText()) === '02');
+  await page.locator('[data-prev]').click();
+  ok('previous returns to setup', (await page.locator('[data-step]').innerText()) === '01');
+  await page.locator('#demo input').press('End');
+  ok('seek to 75s exposes replay', (await play.innerText()) === 'Replay' && (await page.locator('[data-clock]').innerText()) === '1:15');
+  await play.click();
+  await page.locator('[data-step]').filter({ hasText: '01' }).waitFor();
+  await page.locator('.transcript summary').click();
+  await page.waitForFunction(() => document.querySelector('[data-play]').textContent.trim() === 'Resume');
+  ok('opening the transcript pauses replay and exposes all steps', await page.locator('.transcript li:visible').count() === 8);
+  await page.close();
+}
+
 /* ---------- 200% text size ---------- */
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
   const page = await ctx.newPage();
-  for (const path of ['/', '/work/campus-health/']) {
+  for (const path of ['/', '/work/campus-health/', '/work/regression-finder/']) {
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
     await page.addStyleTag({ content: 'html{font-size:200%!important}' });
     await page.waitForTimeout(300);

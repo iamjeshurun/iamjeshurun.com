@@ -84,7 +84,7 @@ const msLabel = { measured: 'measured', passing: 'checks pass', pending: 'not ye
   .ms--passing { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); }
   .ms--pending { border: 1px dashed var(--line-strong); color: var(--text-3); }
 
-  .build__body { display: grid; gap: 18px; max-width: 72ch; }
+  .build__body { display: grid; overflow-wrap: anywhere; gap: 18px; max-width: 72ch; }
   .build__decision { font-size: 1.125rem; line-height: 1.5; color: var(--text-2); }
   .build__decision b { color: var(--text); font-weight: 600; }
   .build__block h4 { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }

@@ -25,6 +25,7 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
         <div class="lead__cta">
           <a class="btn btn--primary" href="#work">Explore my work <span class="arrow" aria-hidden="true">↓</span></a>
           <a class="btn" href="/resume.pdf">View résumé</a>
+          <a class="link feature-link" href="/work/regression-finder/">Regression Finder demo <span aria-hidden="true">→</span></a>
         </div>
       </div>
 
@@ -155,6 +156,11 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
       </aside>
       <div>
         <h2 class="sr-only" id="work-title">Selected work</h2>
+        <a class="rf-feature" href="/work/regression-finder/">
+          <div><span class="eyebrow">Featured system</span><h3>Regression Finder</h3>
+          <p>See how a missing row lock lets a picker reserve stock after a quality hold.</p></div>
+          <span class="feature-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6Z" fill="currentColor"/></svg>1:15</span>
+        </a>
         <div class="panels">
           {projects.filter((p) => p.data.workShot).map((p) => {
             const decision = p.data.decisions[p.data.featuredDecision ?? 0];
@@ -218,6 +224,7 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
   @media (max-width: 1279px) { .index__kind { display: none; } .index__tab { grid-template-columns: 34px 1fr; } }
   .lead__line { font-size: clamp(1.875rem, 2.6vw, 2.5rem); line-height: 1.08; letter-spacing: -0.035em; font-weight: 650; }
   .lead__intro { color: var(--text-2); margin-top: 14px; font-size: 1.0625rem; max-width: 30ch; }
+  .feature-link { color: var(--accent-strong); font-size: .97rem; gap: .55em; }
   .lead__cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
   /* Where the introduction column is narrow, stack the two actions deliberately instead of letting them wrap. */
   @media (min-width: 1200px) and (max-width: 1439px) { .lead__cta { flex-direction: column; align-items: flex-start; } }
@@ -333,6 +340,13 @@ const pos = (i: number) => (i === 0 ? 'active' : 'after'); // first project is s
   .work__aside a[aria-current] span { color: var(--accent); }
   .work__aside a::before { content: ''; position: absolute; left: 0; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--accent); transform: scaleY(0); transition: transform var(--t-medium) var(--ease-out); }
   .work__aside a[aria-current]::before { transform: scaleY(1); }
+  .rf-feature { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:clamp(18px,3vw,36px); margin-bottom:clamp(50px,7vw,90px); background:linear-gradient(105deg,var(--bg-raised),#1f1c34); border:1px solid var(--line-strong); border-radius:var(--radius); text-decoration:none; }
+  .rf-feature:hover { border-color:var(--accent); }
+  .rf-feature .eyebrow { color:var(--accent-strong); }
+  .rf-feature h3 { font-size:clamp(1.5rem,3.2vw,2.8rem); margin:8px 0; letter-spacing:-.045em; }
+  .rf-feature p { font-size:1rem; color:var(--text-2); }
+  .feature-play { display:inline-flex; gap:8px; align-items:center; background:var(--accent); color:var(--accent-ink); border-radius:24px; font:.9rem var(--font-mono); padding:13px 20px; }
+  @media(max-width:560px) { .rf-feature { flex-wrap:wrap; } }
   .panels { display: grid; gap: clamp(96px, 12vw, 168px); }
   .panels > * { min-width: 0; }
   .panel__shot { display: block; perspective: 1400px; margin-bottom: 32px; border-radius: var(--radius); }

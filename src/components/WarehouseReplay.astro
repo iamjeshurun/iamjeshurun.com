@@ -1,0 +1,213 @@
+---
+// Editorial times for a narrated reconstruction of the public warehouse fixture.
+// The 40 units and five-unit request come from the fixture. Timings are illustrative.
+const chapters = [
+  [0, 'One lot, two requests', 'A picker wants five of the 40 units in stock. Quality control wants to freeze reservations. Once the hold takes effect, the reserved count must stay fixed.', 'Available', 'Available'],
+  [9, 'Both versions pass in sequence', 'Let the picker finish first. Both versions reserve five units. The hold records five, and the final count is still five.', '5 → 5 reserved', '5 → 5 reserved'],
+  [18, 'One SQL clause changed', 'Start again with an empty reservation list. The original read locks the stock row with FOR UPDATE. The new read leaves it unlocked.', 'Row locked', 'No row lock'],
+  [27, 'Pause just before the write', 'Both pickers have read the available stock. The proxy pauses their writes and lets quality control try to place a hold in each version.', 'Hold waits', 'Hold can proceed'],
+  [36, 'The hold takes effect early', 'In the original, the picker still owns the lock. In the candidate, quality control commits the hold with zero units reserved.', 'Hold waits', 'Held at 0'],
+  [45, 'Release the picker', 'The original reserves five and releases its lock. Its hold now records five. The candidate also reserves five, even though its hold is already in effect.', 'Held at 5', '5 added after hold'],
+  [55, 'Check the committed rows', 'Both requests succeeded in both versions. A separate database read shows that only the candidate changed the reserved count after the hold.', '5 → 5 reserved', '0 → 5 reserved'],
+  [65, 'Replay the failure', 'The same difference appeared in three fresh runs and three replays of the exported test. Comparing the original with itself passed.', 'Control passed', '3 of 3 replays'],
+] as const;
+const sides = ['Original', 'Candidate'];
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<figure class="player" id="demo" data-phase="poster" aria-label="Warehouse reservation race, illustrated replay">
+  <div class="stage">
+    <header><span class="label"><i></i> Warehouse test</span><span>Illustrated replay</span></header>
+    <div class="views">
+      {sides.map((side, i) => (
+        <div class="view">
+          <div class="version">{side}</div>
+          <svg class="stock" viewBox="0 0 280 173" aria-hidden="true">
+            <defs>
+              <linearGradient id={'top'+i} x1="0" y1="0" x2="0.95" y2="1">
+                <stop stop-color="#69687e"/><stop offset="1" stop-color="#3c3b50"/>
+              </linearGradient>
+              <g id={'unit'+i} stroke-linejoin="round" stroke-width=".75">
+                <path d="M-16 0 0 8.5 0 26 -16 17.5Z" fill="var(--left,#37364b)" stroke="var(--edge,#79788f)" />
+                <path d="M16 0 0 8.5 0 26 16 17.5Z" fill="var(--right,#242435)" stroke="var(--edge,#65637a)" />
+                <path d="M-16 0 0 -8.5 16 0 0 8.5Z" fill={'var(--lid,url(#top'+i+'))'} stroke="var(--edge,#8d8ba5)"/>
+                <path d="m-8 -4.25 16 8.5v5" stroke="var(--seam,#2a293d)" fill="none" stroke-width="2.4" opacity=".65"/>
+              </g>
+            </defs>
+            <g class="guides" fill="none" stroke="currentColor" stroke-width=".8">
+              <path d="M4 78 168 165 276 107M4 67 112 9 276 96" stroke-dasharray="3 4"/>
+              <path d="M5 93v9h9m252-41h9v9M5 61h9m-4.5-4.5v9m257 63h9m-4.5-4.5v9"/>
+            </g>
+            {Array.from({length:40},(_,k) => {
+              const col = k%8, row = Math.floor(k/8);
+              return <use href={'#unit'+i} x={113+(col-row)*18} y={22+(col+row)*9.6} class:list={{ picked: col===7 }} style={col===7 ? `--row:${row}` : undefined} />;
+            })}
+          </svg>
+          <div class="status" data-status>{i ? '5 added after hold' : '5 before hold'}</div>
+        </div>
+      ))}
+    </div>
+    <div class="details" aria-live="polite" aria-atomic="true">
+      <div aria-hidden="true" class="sizer">{chapters.map(([,title,copy]) => <div><div class="scene"><span>08</span><strong>{title}</strong></div><p>{copy}</p></div>)}</div>
+      <div class="words"><div class="scene"><span data-step>◈</span><strong data-title>Can a picker reserve stock on hold?</strong></div>
+      <p data-copy>Two versions of a warehouse service receive the same requests. A missing row lock changes which request finishes first.</p></div>
+    </div>
+  </div>
+  <div class="controls" hidden>
+    <div class="track"><div aria-hidden="true" class="ticks">
+      {chapters.slice(1).map(([time]) => <i style={`left:${time / 75 * 100}%`}/>)}
+    </div>
+    <input type="range" aria-label="Replay position in seconds" min="0" max="75" value="0" step="1" /></div>
+    <div class="buttons">
+      <button type="button" data-play>
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path class="play" d="M5 2v16l13-8Z"/><path class="pause" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg>
+        <span>Play demo</span>
+      </button>
+      <span class="time"><span data-clock>0:00</span> / 1:15</span>
+      <button type="button" aria-label="Previous step" title="Previous step" data-prev><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2v12H3zm13 0L6 10l10 6Z"/></svg></button>
+      <button type="button" aria-label="Next step" title="Next step" data-next><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 4h2v12h-2zM4 4l10 6-10 6Z"/></svg></button>
+    </div>
+  </div>
+  <details class="transcript">
+    <summary>Read the walkthrough</summary>
+    <ol>
+      {chapters.map(([time,title,copy]) => <li data-time={time}><span>{Math.floor(time/60)}:{pad(time%60)}</span><div><strong>{title}</strong><p>{copy}</p></div></li>)}
+    </ol>
+  </details>
+  <script type="application/json" data-chapters set:html={JSON.stringify(chapters)}></script>
+</figure>
+<script>
+  const root = document.querySelector<HTMLElement>('#demo')!;
+  const find = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
+  const chapters: [number, string, string, string, string][] = JSON.parse(find('[data-chapters]').textContent!);
+  const play = find<HTMLButtonElement>('[data-play]');
+  const quick = document.querySelector<HTMLButtonElement>('[data-quick]')!;
+  quick.hidden = false;
+  quick.addEventListener('click', () => {
+    setPlaying(!playing);
+    if (playing) {
+      root.scrollIntoView({block: 'center'});
+      play.focus({preventScroll:true});
+    }
+  });
+  const prev = find<HTMLButtonElement>('[data-prev]');
+  const next = find<HTMLButtonElement>('[data-next]');
+  const clock = find('[data-clock]');
+  const slider = find<HTMLInputElement>('input');
+  const duration = Number(slider.max);
+  let index = -1, playing = false, seconds = 0, start = 0, frame = 0;
+  const display = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  function render(t: number) {
+    seconds = Math.max(0, Math.min(duration, t));
+    clock.textContent = display(seconds);
+    slider.value = String(Math.floor(seconds));
+    slider.style.setProperty('--played', seconds / duration * 100 + '%');
+    slider.setAttribute('aria-valuetext', display(seconds) + ' of 1:15');
+    const k = chapters.filter(c => c[0] <= seconds).length - 1;
+    if (index !== k) {
+      index = k;
+      const [, title, copy, a, b] = chapters[k];
+      root.dataset.phase = ['empty','both','locked','waiting','held','race','race','race'][k];
+      find('[data-step]').textContent = String(k + 1).padStart(2,'0');
+      find('[data-title]').textContent = title;
+      find('[data-copy]').textContent = copy;
+      root.querySelectorAll('[data-status]').forEach((el,i) => el.textContent = i ? b : a);
+      prev.disabled = k <= 0;
+      next.disabled = k === chapters.length - 1;
+    }
+  }
+  function tick(now: number) {
+    render((now-start)/1000);
+    if (seconds >= duration) setPlaying(false);
+    else if (playing) frame = requestAnimationFrame(tick);
+  }
+  function setPlaying(on: boolean) {
+    cancelAnimationFrame(frame);
+    playing = on;
+    quick.textContent = on ? 'Ⅱ Pause' : seconds >= duration ? '▶ Replay' : seconds > 0 ? '▶ Resume' : '▶ Play 1:15';
+    play.classList.toggle('running', on);
+    play.querySelector('span')!.textContent = on ? 'Pause' : seconds >= duration ? 'Replay' : seconds > 0 ? 'Resume' : 'Play demo';
+    if (on) {
+      if (seconds >= duration) seconds = 0;
+      start = performance.now() - seconds * 1000;
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  function seek(t: number) { render(t); setPlaying(false); }
+  play.addEventListener('click', () => setPlaying(!playing));
+  slider.addEventListener('input', () => seek(slider.valueAsNumber));
+  prev.addEventListener('click', () => seek(chapters[Math.max(index-1,0)][0]));
+  next.addEventListener('click', () => seek(chapters[Math.min(index+1,chapters.length-1)][0]));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPlaying(false); });
+  document.querySelector('[data-motion-toggle]')?.addEventListener('click', () => { if (playing) setPlaying(false); });
+  find('details').addEventListener('toggle', () => { if (find<HTMLDetailsElement>('details').open) setPlaying(false); });
+  prev.disabled = true;
+  find('.controls').hidden = false;
+</script>
+<style>
+  .player { margin:0; min-width:0; border-radius:22px; background:#14151b; border:1px solid #383844; overflow:hidden; box-shadow:0 28px 70px -35px #000; --unit:#b2a4ff; --issue:#ffab79; }
+  .stage { background:radial-gradient(ellipse at 50% 30%,#222138 0%,transparent 72%); }
+  header,.label,.buttons,.scene,button { display:flex; align-items:center; }
+  header { justify-content:space-between; gap:8px; flex-wrap:wrap; color:var(--text-3); font: .75rem var(--font-mono); padding:17px 5%; border-bottom:1px solid var(--line); }
+  .label { gap:9px; color:var(--text-2); }
+  i { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px #a596ff99; }
+  .views { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3%; padding:24px 3%; background: radial-gradient(circle,#b6b2f017 1px,transparent 1px) center / 16px 16px; }
+  .views::after { content:""; position:absolute; inset:10% auto 10% 50%; border-left:1px dashed #b6b2f02e; }
+  .view { text-align:center; min-width:0; }
+  .version { font-weight:550; letter-spacing:-.02em; font-size:1.02rem; }
+  .stock { display:block; width:100%; margin:5px auto; max-width:305px; overflow:visible; }
+  .guides { color:#777397; }
+  .status { font:.8rem/1.4 var(--font-mono); color:#bcbfcf; }
+  .player:is([data-phase="poster"],[data-phase="race"]) .view:last-child { --unit:var(--issue); }
+  .player:is([data-phase="poster"],[data-phase="race"],[data-phase="both"]) .picked {
+    --edge:color-mix(in srgb,var(--unit),white 45%); --lid:var(--unit);
+    --left:color-mix(in srgb,var(--unit),#000 17%); --right:color-mix(in srgb,var(--unit),#000 37%);
+    --seam:#262342; filter:drop-shadow(0 0 4px color-mix(in srgb,var(--unit),transparent 62%)); }
+  .player:is([data-phase="poster"],[data-phase="race"],[data-phase="both"]) .status {color:var(--unit)}
+  .player:is([data-phase="locked"],[data-phase="waiting"],[data-phase="held"]) .view:first-child .picked { --edge:var(--unit); }
+  .player[data-phase="held"] .view:last-child .picked { --edge:var(--issue); }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html[data-motion="on"]) .player:is([data-phase="race"],[data-phase="both"]) .picked {
+      animation: reserve .6s var(--ease-out) calc(var(--row) * 110ms) both;
+    }
+    @keyframes reserve { from { transform:translateY(-12px); opacity:.3; } to { transform:translateY(0); opacity:1; } }
+  }
+  .track { position:relative; }
+  .ticks { position:absolute; pointer-events:none; inset:0 7px; }
+  .ticks i { position:absolute; width:2px; height:8px; top:14px; border-radius:0; background:#9e9aaf; box-shadow:none; }
+  .sizer, .words { grid-area:1 / 1; }
+  .sizer { visibility:hidden; display:grid; pointer-events:none; }
+  .sizer > div { grid-area:1 / 1; }
+  .details { display:grid; padding:22px 5% 0; border-top:1px solid var(--line); }
+  .scene { align-items:baseline; gap:12px; }
+  .scene span { color:var(--accent); font: .84rem var(--font-mono); }
+  .scene strong { font-size:clamp(1.12rem,1.5vw,1.38rem); letter-spacing:-.025em; line-height:1.25; font-weight:580; }
+  .details p { margin-top:9px; color:var(--text-2); font-size:1rem; line-height:1.5; min-height:4.5em; }
+  .controls { padding:2px 5% 14px; }
+  input { display:block; width:100%; margin:0; height:36px; cursor:pointer; appearance:none; background:linear-gradient(to right,var(--accent) var(--played,0%),#42424c var(--played,0%)) center / 100% 4px no-repeat; }
+  input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; background:var(--accent-strong); border-radius:50%; }
+  input::-moz-range-thumb { width:13px; height:13px; border:0; background:var(--accent-strong); border-radius:50%; }
+  .buttons { gap:5px; }
+  button { border:0; background:transparent; justify-content:center; padding:0; min-width:42px; min-height:44px; cursor:pointer; border-radius:28px; }
+  button:hover:not(:disabled) { background:var(--surface-2); }
+  button:disabled { opacity:.35; cursor:default; }
+  button svg { width:18px; height:18px; fill:currentColor; }
+  [data-play] { gap:7px; min-width:125px; background:var(--accent); color:var(--accent-ink); font-weight:620; font-size:.95rem; }
+  [data-play]:hover:not(:disabled) { background:var(--accent-strong); }
+  .running .play, button:not(.running) .pause { display:none; }
+  .time { font: .8rem var(--font-mono); color:var(--text-3); margin:0 auto 0 12px; }
+  [data-clock] { color:var(--text); }
+  details { border-top:1px solid var(--line); padding:0 5%; }
+  summary { padding:12px 0; font-size:.88rem; color:var(--text-2); cursor:pointer; }
+  ol { list-style:none; margin:0 0 20px; padding:0; }
+  li { display:flex; gap:16px; padding:10px 0; font-size:.94rem; color:var(--text-2); }
+  li span { font:.78rem/2 var(--font-mono); color:var(--accent); }
+  @media(max-width:600px) {
+    .views { padding:16px 2%; }
+    .status { font-size:.71rem; }
+    .details p { min-height:6em; font-size:.94rem; }
+    .time { font-size:.71rem; margin-left:3px; }
+    .buttons { flex-wrap:wrap; gap:2px; }
+    [data-play] { min-width:106px; font-size:.85rem; gap:4px; padding-inline:6px; }
+    button { min-width:36px; }
+  }
+</style>

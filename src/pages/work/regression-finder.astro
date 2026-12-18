@@ -1,0 +1,187 @@
+---
+import Base from '../../layouts/Base.astro';
+import WarehouseReplay from '../../components/WarehouseReplay.astro';
+const title = 'Regression Finder';
+const description = 'A Rust tool that compares two versions of a backend service, reproduces race conditions in PostgreSQL, and exports the failure as a test.';
+const stages = [
+  ['Compare', 'I run the same workload against two versions of a service. The proxy records SQL statements, their parameters and the order of requests.'],
+  ['Plan', 'A change in the trace points to operations worth overlapping. For supported SQL conditions, Z3 can also suggest inputs that make the versions behave differently.'],
+  ['Reproduce', 'The scheduler pauses one operation while the other runs. I repeat the same ordering on both versions with fresh databases and real PostgreSQL clocks.'],
+  ['Verify', 'A separate connection checks a rule supplied by the developer. A confirmed failure becomes a test that replays the ordering and checks the outcome.']
+];
+const results = [
+  ['4,680', 'SQL results checked', 'The model agreed with PostgreSQL on every evaluation across 13 pairs of conditions and 180 input combinations per pair. That includes NULLs and timestamp rounding.'],
+  ['6 / 6', 'Exported tests replayed', 'From a clean checkout, all six tests across three sample services reproduced their recorded outcomes. All six unchanged controls passed. Two tests cover the same warehouse case.'],
+  ['9 / 13', 'Baseline verdicts matched', 'The standard configuration matched nine expected classifications across a mix of defects and controls. Two builds failed, one result was inconclusive and one failure was present in both versions.'],
+];
+---
+<Base title={title+' — Jeshurun'} description={description} ogImage="/og/regression-finder.png" current="work"
+  jsonLd={{'@context':'https://schema.org','@type':'SoftwareSourceCode',name:title, description,
+    url: new URL(Astro.url.pathname, Astro.site).href, programmingLanguage:'Rust', author:{'@type':'Person',name:'Jeshurun',url:'https://iamjeshurun.com/'}}}>
+  <article class="rf wrap">
+    <a href="/#work" class="back link"><span aria-hidden="true">←</span> All work</a>
+    <div class="hero">
+      <header>
+        <p class="eyebrow">Backend systems / Concurrency testing</p>
+        <h1>Regression <span>Finder</span></h1>
+        <p class="lede">I built a Rust tool that turns race conditions into repeatable tests. It compares two versions of a service under the same sequence of database operations.</p>
+        <p class="stack">Rust · Tokio · PostgreSQL · Z3 · Docker</p>
+        <nav aria-label="Case study">
+          <button class="link quick" type="button" data-quick hidden>▶ Play 1:15</button>
+          <a href="#architecture" class="link">Architecture <span aria-hidden="true">↓</span></a>
+          <a href="#results" class="link">Results <span aria-hidden="true">↓</span></a>
+        </nav>
+      </header>
+      <WarehouseReplay />
+    </div>
+    <section id="architecture">
+      <p class="eyebrow">01 / Architecture</p>
+      <h2>From a changed query to a failing test</h2>
+      <p class="intro">In the warehouse example, both versions passed when the picker finished before the hold began. The difference appeared only when a picker and a quality inspector acted on the same stock at the same time.</p>
+      <figure class="diagram" aria-label="Regression Finder architecture">
+        <ol>
+          {stages.map(([name,body], i) => (
+            <li>
+              <div class="node">
+                <svg viewBox="0 0 150 74" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  {i === 0 && <>
+                    {[0,1].map(n=><g transform={'translate('+(14+n*68)+',7)'}><rect x="0" y="0" width="53" height="60" rx="6" fill="#1f1f2d"/><path d="M10 13h22m-22 9h33m-33 18h21m-21 9h30" opacity=".6"/>
+                      {n===0 ? <path d="M10 31h33" stroke-width="4" /> : <path d="M10 31h33" stroke="#ffab79" stroke-dasharray="3 4"/>}</g>)}
+                  </>}
+                  {i === 1 && <>
+                    <path d="M15 36h35c15 0 15-22 30-22h51M50 36h81M50 36c15 0 15 22 30 22h51" stroke-dasharray="3 5" opacity=".7"/>
+                    <path d="M15 36h35c15 0 15-22 30-22h51" stroke-width="2.5"/>
+                    {[[15,36],[50,36],[131,14],[131,36],[131,58]].map(([x,y],n)=><circle cx={x} cy={y} r="5" fill={n<3?'currentColor':'#191920'} />)}
+                  </>}
+                  {i === 2 && <>
+                    <path d="M13 20h124M13 54h124" opacity=".4"/><path d="M56 20v34m39-34v34" stroke-dasharray="3 4"/>
+                    <rect x="13" y="13" width="43" height="14" rx="4" fill="#a596ff66"/><rect x="56" y="47" width="39" height="14" rx="4" fill="#d1ccff"/>
+                    <rect x="95" y="13" width="42" height="14" rx="4" fill="#a596ff66"/><path d="M70 14v12m7-12v12" stroke-width="3"/>
+                  </>}
+                  {i === 3 && <>
+                    <ellipse cx="50" cy="15" rx="30" ry="9" fill="#29283e"/><path d="M20 15v40a30 9 0 0 0 60 0V15M20 35a30 9 0 0 0 60 0"/>
+                    <path d="M80 35h16" stroke-dasharray="3 4"/><circle cx="116" cy="35" r="18" fill="#302d50"/><path d="m107 35 6 6 12-13" stroke-width="3"/>
+                  </>}
+                </svg>
+              </div>
+              <h3>{name}</h3><p>{body}</p>
+            </li>
+          ))}
+        </ol>
+      </figure>
+      <p class="note">The 75-second walkthrough reconstructs a recorded test with simulated inventory. The engine found this race from the SQL change alone. Playback times are illustrative.</p>
+    </section>
+
+    <section class="decisions">
+      <div><p class="eyebrow">02 / Engineering decisions</p><h2>What counts as a regression?</h2></div>
+      <div class="choices">
+        <div>
+          <h3>Control the order without guessing the timing</h3>
+          <p>A sleep that works on my laptop can miss the same race on another machine. The proxy waits for a specific query, holds it before execution, then releases it when the other operation reaches the chosen step.</p>
+        </div>
+        <div>
+          <h3>Check what actually committed</h3>
+          <p>A successful response can hide a wrong result. Even a database update can roll back. I track the transaction until it ends, then read the committed state independently. If the outcome is unclear, the test stays inconclusive.</p>
+        </div>
+        <div>
+          <h3>Test the old version too</h3>
+          <p>Both versions might already break the same rule. I compare them under the same schedule and check the original against itself. A change in the trace only counts as a regression when the new version breaks a rule the original followed.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <p class="eyebrow">03 / Results</p>
+      <h2>What I’ve verified so far</h2>
+      <p class="intro">These are development tests on known examples. Each measurement answers a different question about the tool.</p>
+      <div class="numbers">
+        {results.map(([figure,label,description]) => <div><span>{figure}</span><h3>{label}</h3><p>{description}</p></div>)}
+      </div>
+      <details class="method">
+        <summary>How the comparison was scored</summary>
+        <p>The baseline included seven warehouse cases, five ledger cases and one allowance case. I kept failed builds in the count. A verdict match means the tool classified a case as expected. That includes harmless edits and correctly identifying an unsupported workload.</p>
+        <p>For a confirmed regression, the same failure must appear in three fresh comparisons and three replays. The unchanged control must pass. Six exported tests were checked across configurations, so the export count includes repeats.</p>
+      </details>
+    </section>
+    <section class="evaluation">
+      <p class="eyebrow">04 / Independent evaluation</p>
+      <h2>Can it find bugs I haven’t seen?</h2>
+      <p class="intro">The next test will compare the standard engine with one that also infers inputs. An independent evaluator will choose documented historical bugs and controls, keep the answers private and record both sets of predictions before grading. Results are pending.</p>
+      <div class="bottom"><a class="btn btn--primary" href="/#contact">Get in touch <span aria-hidden="true">→</span></a><a class="link" href="/resume.pdf">View résumé <span aria-hidden="true">↗</span></a></div>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .rf { max-width:calc(1240px + 2 * var(--gutter)); padding:18px var(--gutter) 0; }
+  .back { color:var(--text-2); font-size:.95rem; gap:9px; }
+  .hero { display:grid; grid-template-columns:minmax(0, .89fr) minmax(0,1.11fr); align-items:start; gap:5%; padding:clamp(38px,4vw,65px) 0 clamp(70px,8vw,124px); }
+  .hero header { padding-top:clamp(14px,2.6vw,42px); }
+  .eyebrow { color:var(--accent-strong); line-height:1.55; letter-spacing:.075em; font-size:.78rem; }
+  h1 { font-size:min(7.08vw,6.4rem); font-weight:610; letter-spacing:-.058em; line-height:.96; margin:23px 0 28px -.05em; }
+  h1 span { display:block; color:var(--accent); }
+  .lede { font-size:clamp(1.1rem,1.48vw,1.32rem); color:var(--text-2); line-height:1.52; max-width:40ch; letter-spacing:-.018em; }
+  .stack { color:var(--text-3); margin-top:24px; font:.83rem/1.75 var(--font-mono); }
+  nav, .bottom { display:flex; flex-wrap:wrap; gap:0 28px; margin-top:26px; }
+  nav a { gap:10px; }
+  .quick { color:var(--accent-strong); }
+  .quick[hidden] { display:none; }
+  @media(min-width:941px) { .quick { display:none; } }
+  nav span { color:var(--accent); }
+  section { border-top:1px solid var(--line-strong); padding:clamp(48px,6.4vw,92px) 0; }
+  h2 { max-width:23ch; text-wrap:balance; font-weight:560; font-size:clamp(2.1rem,4vw,3.85rem); letter-spacing:-.055em; line-height:1.06; margin:18px 0 22px; }
+  h3 { letter-spacing:-.025em; font-size:1.28rem; line-height:1.25; font-weight:570; }
+  section p { color:var(--text-2); }
+  .intro { font-size:clamp(1.06rem,1.4vw,1.22rem); max-width:64ch; }
+  .diagram { margin:44px 0 0; background:var(--bg-raised); border-radius:18px; border:1px solid var(--line-strong); }
+  .diagram ol { list-style:none; display:grid; margin:0; padding:34px 3.3% 40px; grid-template-columns:repeat(4,1fr); gap:4%; }
+  .diagram li { min-width:0; }
+  .node { display:flex; align-items:center; height:96px; position:relative; color:var(--accent-strong); }
+  .node svg { width:min(70%,160px); margin-left:-6%; }
+  li:not(:last-child) .node::after { content:''; background:currentColor; position:absolute; left:71%; width:30%; height:12px; clip-path:polygon(0 46%,90% 46%,calc(100% - 7px) 5%,calc(100% - 5px) 5%,100% 50%,calc(100% - 5px) 95%,calc(100% - 7px) 95%,90% 54%,0 54%); opacity:.65; }
+  .diagram h3 { margin:22px 0 11px; }
+  .diagram p { font-size:.99rem; line-height:1.55; }
+  .note { margin-top:17px; font-size:.92rem; color:var(--text-3); max-width:86ch; }
+  .decisions { display:grid; grid-template-columns:.82fr 1.18fr; gap:9%; }
+  .choices { display:grid; gap:31px; }
+  .choices p, .numbers p { margin-top:10px; }
+  .numbers { display:grid; grid-template-columns:repeat(3,1fr); gap:5%; margin:48px 0 32px; }
+  .numbers span { font-size:clamp(3rem,5.2vw,4.6rem); font-weight:520; color:var(--accent-strong); letter-spacing:-.065em; line-height:1; }
+  .numbers h3 { margin-top:18px; }
+  .method { border-top:1px solid var(--line); padding-top:16px; max-width:82ch; }
+  summary { font-weight:550; cursor:pointer; color:var(--accent-strong); }
+  .method p { margin-top:12px; }
+  .bottom { gap:12px 28px; }
+  @media (max-width:940px) {
+    .hero { grid-template-columns:1fr; gap:34px; padding-top:18px; }
+    .hero header { padding:0; }
+    .hero h1 { font-size:min(9.8vw,5.6rem); margin:15px 0; }
+    h1 span { display:inline; }
+    .lede { max-width:58ch; }
+    .stack { margin-top:14px; }
+    nav { margin-top:7px; gap:0 clamp(10px,4.2vw,26px); }
+    nav .link {font-size:.94rem; gap:4px;}
+    .diagram ol { grid-template-columns:1fr; gap:26px; padding:24px; }
+    .diagram li { display:grid; column-gap:20px; grid-template-columns:22% 1fr; grid-template-rows:auto 1fr; }
+    .node { grid-row:span 2; height:auto; align-self:start; }
+    .node svg { width:100%; margin:0; }
+    .diagram h3 { margin:0 0 8px; }
+    li:not(:last-child) .node::after { display:none; }
+    .decisions { grid-template-columns:1fr; gap:14px; }
+    .numbers { grid-template-columns:1fr; gap:27px; }
+    .numbers > div { border-left:2px solid var(--line-strong); padding-left:20px; }
+    .numbers h3 { margin-top:9px; }
+    .rf { padding-top:4px; }
+  }
+  @media (max-width:560px) {
+    .hero { padding-top:12px; gap:16px; }
+    .hero h1 { font-size:10.2vw; }
+    .eyebrow { font-size:.72rem; }
+    .stack { font-size:.74rem; }
+    .diagram ol { padding:20px 18px 28px; }
+    .diagram li { grid-template-columns:72px 1fr; gap:12px; }
+    .node { grid-row:1; }
+    .diagram h3 { align-self:center; margin:0; }
+    .diagram p { grid-column:1 / -1; }
+  }
+</style>
