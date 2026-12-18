@@ -127,6 +127,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
     play.classList.toggle('running', on);
     play.querySelector('span')!.textContent = on ? 'Pause' : seconds >= duration ? 'Replay' : seconds > 0 ? 'Resume' : 'Play demo';
     if (on) {
+      document.dispatchEvent(new Event('rf:animation'));
       if (seconds >= duration) seconds = 0;
       start = performance.now() - seconds * 1000;
       frame = requestAnimationFrame(tick);
@@ -137,6 +138,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
   slider.addEventListener('input', () => seek(slider.valueAsNumber));
   prev.addEventListener('click', () => seek(chapters[Math.max(index-1,0)][0]));
   next.addEventListener('click', () => seek(chapters[Math.min(index+1,chapters.length-1)][0]));
+  document.addEventListener('rf:terminal', () => { if (playing) setPlaying(false); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPlaying(false); });
   document.querySelector('[data-motion-toggle]')?.addEventListener('click', () => { if (playing) setPlaying(false); });
   find('details').addEventListener('toggle', () => { if (find<HTMLDetailsElement>('details').open) setPlaying(false); });

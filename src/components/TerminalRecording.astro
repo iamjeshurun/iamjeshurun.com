@@ -1,0 +1,222 @@
+---
+import { readFileSync } from 'node:fs';
+
+// This recording is plain terminal output. Refuse other event types or control sequences
+// rather than allowing the playback and the downloadable asciicast to diverge.
+const url = '/recordings/warehouse.cast';
+const [metadata, ...events] = readFileSync('public' + url, 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
+if (metadata.version !== 2 || !events.length) throw Error('Expected a nonempty asciicast v2 file');
+let previous = 0;
+let text = '';
+const frames = events.map(([time, type, body]) => {
+  if (type !== 'o' || !Number.isFinite(time) || time < previous || typeof body !== 'string' ||
+      /[^\x20-\x7e\r\n]/.test(body)) throw Error('Unsupported terminal event');
+  previous = time;
+  text += body;
+  return {time, end: text.length};
+});
+const duration = Math.ceil(previous);
+const formatTime = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function at(marker: string, last = false) {
+  const start = last ? text.lastIndexOf(marker) : text.indexOf(marker);
+  if (start < 0) throw Error('Missing recording marker: ' + marker);
+  return frames.find(f => f.end >= start + marker.length)!.time;
+}
+const chapters = [
+  ['Start the comparison', at('rf-eval run warehouse.json')],
+  ['Catch the race', at('VIOLATED')],
+  ['Inspect the verdict', at('"confirmations": "3/3"')],
+  ['Replay the exported test', at('rf-eval replay run/')],
+  ['Confirm a fresh replay', at('replay passed.', true)],
+  ['Verify the unchanged control', at('control passed.')],
+] as const;
+// Keep all text selectable. Style only the original prompt, commands and key outcomes.
+const parts = (str: string) => str.split(/(\[0\] \$ |\bHOLDS\b|VIOLATED|ContractViolation|reserved_after_hold|replay passed\.|control passed\.|rf-eval [a-z]+)/g).map(part => {
+  const kind = /^(HOLDS|replay passed\.|control passed\.)$/.test(part) ? 'pass'
+    : /^(VIOLATED|ContractViolation|reserved_after_hold)$/.test(part) ? 'failure'
+    : /^(\[0\] \$ |rf-eval [a-z]+)$/.test(part) ? 'command' : '';
+  return {kind,part};
+});
+---
+<section id="cli" aria-labelledby="terminal-title">
+  <p class="eyebrow">01 / Terminal recording</p>
+  <h2 id="terminal-title">Watch the CLI catch the race</h2>
+  <p class="intro">I ran the warehouse test against two versions of the service in Docker. Both pass in sequence. When the requests overlap, look for <code>VIOLATED</code> on the candidate, then follow the exported test through a fresh replay.</p>
+  <div class="deck">
+    <div class="console" data-console hidden>
+      <div class="bar">
+        <span class="program"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 5 7 7-7 7m9 0h7"/></svg>rf-eval</span>
+        <span data-phase>Preview</span>
+      </div>
+      <pre data-screen tabindex="0" aria-label="Recorded terminal output. Pause to read or scroll." aria-live="off"></pre>
+      <div class="transport">
+        <input type="range" min="0" max={duration} value="0" step="1" aria-label="Recording time in seconds" />
+        <div class="buttons">
+          <button type="button" data-cli-play>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="play-icon" d="M5 2v16l13-8Z"/><path class="pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg>
+            <span>Play CLI</span>
+          </button>
+          <span class="stamp"><span data-position>0:00</span> / {formatTime(duration)}</span>
+          <select aria-label="Playback speed">
+            {[1,2,3,5].map(v => <option value={v} selected={v===3}>{v}×</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
+    <aside hidden aria-label="Recording chapters">
+      <h3>Jump to a moment</h3>
+      {chapters.map(([label,time]) => <button type="button" data-moment={time}><span>{formatTime(time)}</span>{label}</button>)}
+      <p>The timer shows elapsed time in the terminal. Playback starts at 3×. Choose 1× for real time or select a chapter to pause on its output.</p>
+    </aside>
+  </div>
+  <div class="below">
+    <details>
+      <summary>Full terminal transcript</summary>
+      <pre tabindex="0" aria-label="Terminal transcript">{events.map(([time, , body]) => <span data-at={time}>{parts(body.replaceAll('\r\n','\n')).map(({kind,part}) => kind ? <b class={kind}>{part}</b> : part)}</span>)}</pre>
+    </details>
+    <a class="link" href={url} download="warehouse.cast">Download .cast <span aria-hidden="true">↓</span></a>
+  </div>
+  <p class="note">Recorded with PostgreSQL 16 and synthetic inventory. The shell startup notice was trimmed. The bracketed number in the prompt is the last command’s exit status. Zero means the command succeeded, even when it detected a regression.</p>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>('#cli')!;
+  const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  const screen = get('[data-screen]');
+  const play = get<HTMLButtonElement>('[data-cli-play]');
+  const stamp = get('[data-position]');
+  const range = get<HTMLInputElement>('input');
+  const speed = get<HTMLSelectElement>('select');
+  const phase = get('[data-phase]');
+  const events = [...root.querySelectorAll<HTMLElement>('[data-at]')];
+  const chapters = [...root.querySelectorAll<HTMLButtonElement>('[data-moment]')];
+  const duration = Number(range.max);
+  let t = 0, drawn = 0, frame = 0, last = 0, running = false, preview = true;
+  function draw(seconds: number) {
+    let changed = false;
+    if (drawn && seconds < Number(events[drawn-1].dataset.at)) {
+      screen.replaceChildren();
+      drawn = 0;
+      changed = true;
+    }
+    while (drawn < events.length && Number(events[drawn].dataset.at) <= seconds) {
+      screen.appendChild(events[drawn++].cloneNode(true));
+      changed = true;
+    }
+    if (changed) screen.scrollTop = screen.scrollHeight;
+  }
+  function render(value: number) {
+    preview = false;
+    t = Math.max(0,Math.min(duration,value));
+    draw(t);
+    range.value = String(Math.floor(t));
+    range.style.setProperty('--at', t/duration*100+'%');
+    const clock = Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+    if (stamp.textContent !== clock) {
+      stamp.textContent = clock;
+      range.setAttribute('aria-valuetext', clock);
+    }
+    for (const [i,c] of chapters.entries()) {
+      const active = t >= Number(c.dataset.moment) && (!chapters[i+1] || t < Number(chapters[i+1].dataset.moment));
+      if (active) c.setAttribute('aria-current','step');
+      else c.removeAttribute('aria-current');
+    }
+  }
+  function tick(now: number) {
+    render(t + Math.max(now-last,0)/1000 * Number(speed.value));
+    last = now;
+    if (t >= duration) toggle(false);
+    else if (running) frame = requestAnimationFrame(tick);
+  }
+  function toggle(on: boolean) {
+    cancelAnimationFrame(frame);
+    running = on;
+    if (on) {
+      document.dispatchEvent(new Event('rf:terminal'));
+      render(t >= duration ? 0 : t);
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    const ended = t >= duration;
+    play.classList.toggle('running', on);
+    get('[data-cli-play] span').textContent = on ? 'Pause' : ended ? 'Replay' : t ? 'Resume' : 'Play CLI';
+    phase.textContent = preview ? 'Preview' : on ? 'Playing' : ended ? 'Complete' : 'Paused';
+  }
+  function pause() { if (running) toggle(false); }
+  play.addEventListener('click', () => toggle(!running));
+  range.addEventListener('input', () => { render(range.valueAsNumber); toggle(false); });
+  for (const chapter of chapters) chapter.addEventListener('click', () => {
+    render(Number(chapter.dataset.moment));
+    screen.scrollTop = screen.scrollHeight;
+    toggle(false);
+    const rect = screen.getBoundingClientRect();
+    if (rect.top < 70 || rect.bottom > innerHeight) screen.scrollIntoView({block:'center'});
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  document.addEventListener('rf:animation', pause);
+  document.querySelector('[data-motion-toggle]')?.addEventListener('click', pause);
+  get('details').addEventListener('toggle', pause);
+  screen.addEventListener('wheel', pause, {passive:true});
+  screen.addEventListener('touchmove', pause, {passive:true});
+  get('[data-console]').hidden = false;
+  get('aside').hidden = false;
+  draw(Number(chapters[1].dataset.moment));
+  new ResizeObserver(() => { if (preview || running) screen.scrollTop = screen.scrollHeight; }).observe(screen);
+</script>
+<style>
+  section { border-top:1px solid var(--line-strong); padding:clamp(48px,6.4vw,92px) 0; }
+  .eyebrow { color:var(--accent-strong); line-height:1.55; letter-spacing:.075em; font-size:.78rem; }
+  h2 { text-wrap:balance; font-weight:560; font-size:clamp(2.1rem,4vw,3.85rem); letter-spacing:-.055em; line-height:1.06; margin:18px 0 22px; }
+  .intro { font-size:clamp(1.06rem,1.4vw,1.22rem); max-width:68ch; color:var(--text-2); }
+  code,pre,select,.stamp,.bar,aside span { font-family:var(--font-mono); }
+  code,.failure { color:#ffaf84; }
+  code { font-size:.88em; }
+  .deck { display:grid; grid-template-columns:minmax(0,2.55fr) minmax(260px,1fr); column-gap:clamp(26px,4vw,65px); margin-top:36px; align-items:start; }
+  .console { min-width:0; border-radius:17px; overflow:hidden; background:#0e1016; border:1px solid #393944; box-shadow:0 16px 52px -38px #000; }
+  .bar, .buttons, button, .program, .below { display:flex; align-items:center; }
+  .bar { padding:14px 22px; justify-content:space-between; font-size:.8rem; background:#1a1b23; border-bottom:1px solid var(--line); }
+  .program { gap:10px; color:#d4cfff; }
+  [data-phase],.stamp { color:var(--text-3); }
+  pre { margin:0; padding:17px 22px; height:clamp(19rem,28vw,25rem); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.62; font-size:clamp(.8rem,1.04vw,.92rem); color:#c1c6d4; scrollbar-color:#565261 transparent; }
+  pre:focus-visible { outline-offset:-3px; }
+  pre b { font-weight:600; }
+  .command { color:var(--accent-strong); }
+  .pass { color:#8adabe; }
+  .transport { padding:0 22px 16px; background:#171820; border-top:1px solid var(--line); }
+  input { display:block; width:100%; margin:0; height:36px; cursor:pointer; appearance:none; background:linear-gradient(to right,var(--accent) var(--at,0%),#42424c var(--at,0%)) center / 100% 4px no-repeat; }
+  input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; background:var(--accent-strong); border-radius:50%; }
+  input::-moz-range-thumb { width:13px; height:13px; border:0; background:var(--accent-strong); border-radius:50%; }
+  button,select { cursor:pointer; border:0; background:transparent; padding:0; color:inherit; }
+  .buttons { gap:16px; flex-wrap:wrap; }
+  [data-cli-play] { gap:7px; background:var(--accent); color:var(--accent-ink); border-radius:24px; min-height:44px; min-width:118px; justify-content:center; font-size:.95rem; font-weight:620; }
+  [data-cli-play]:hover { background:var(--accent-strong); }
+  .running .play-icon, button:not(.running) .pause-icon { display:none; }
+  .stamp,select { font-size:.83rem; }
+  [data-position] { color:var(--text); }
+  select { margin-left:auto; padding:0 8px; min-height:40px; border-radius:10px; border:1px solid var(--line-strong); }
+  select:hover { border-color:var(--accent-strong); }
+  h3 { font-size:1.25rem; letter-spacing:-.03em; font-weight:570; margin:10px 0 20px; }
+  aside button { line-height:1.4; width:100%; gap:20px; min-height:53px; padding:11px 0; font-size:1rem; color:var(--text-2); text-align:left; border-top:1px solid var(--line); }
+  aside span { color:var(--text-3); font-size:.8rem; }
+  aside button:hover,aside button[aria-current],aside button[aria-current] span { color:var(--accent-strong); }
+  aside p,.note { font-size:.92rem; color:var(--text-3); margin-top:18px; }
+  .below { flex-wrap:wrap; gap:0 24px; margin-top:18px; }
+  details[open] { width:100%; flex-basis:100%; }
+  summary { font-weight:550; cursor:pointer; color:var(--accent-strong); padding:10px 0; }
+  details pre { border:1px solid var(--line); margin:8px 0; border-radius:12px; }
+  .below a { font-size:1rem; }
+  .note { margin-top:6px; max-width:88ch; }
+  @media(max-width:880px) {
+    .deck { grid-template-columns:minmax(0,1fr); row-gap:20px; margin-top:24px; }
+    aside button { min-height:46px; }
+  }
+  @media(max-width:560px) {
+    .eyebrow { font-size:.72rem; }
+    .bar { padding:12px 15px; }
+    pre { padding:14px; font-size:.78rem; height:19rem; }
+    .transport { padding:0 13px 12px; }
+    .buttons { gap:8px; }
+    [data-cli-play] { min-width:98px; font-size:.85rem; }
+    .stamp, select { font-size:.73rem; }
+    select { padding:0 4px; }
+  }
+</style>

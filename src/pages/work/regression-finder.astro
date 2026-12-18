@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import TerminalRecording from '../../components/TerminalRecording.astro';
 import WarehouseReplay from '../../components/WarehouseReplay.astro';
 const title = 'Regression Finder';
 const description = 'A Rust tool that compares two versions of a backend service, reproduces race conditions in PostgreSQL, and exports the failure as a test.';
@@ -28,14 +29,16 @@ const results = [
         <p class="stack">Rust · Tokio · PostgreSQL · Z3 · Docker</p>
         <nav aria-label="Case study">
           <button class="link quick" type="button" data-quick hidden>▶ Play 1:15</button>
+          <a href="#cli" class="link">CLI recording <span aria-hidden="true">↓</span></a>
           <a href="#architecture" class="link">Architecture <span aria-hidden="true">↓</span></a>
           <a href="#results" class="link">Results <span aria-hidden="true">↓</span></a>
         </nav>
       </header>
       <WarehouseReplay />
     </div>
+    <TerminalRecording />
     <section id="architecture">
-      <p class="eyebrow">01 / Architecture</p>
+      <p class="eyebrow">02 / Architecture</p>
       <h2>From a changed query to a failing test</h2>
       <p class="intro">In the warehouse example, both versions passed when the picker finished before the hold began. The difference appeared only when a picker and a quality inspector acted on the same stock at the same time.</p>
       <figure class="diagram" aria-label="Regression Finder architecture">
@@ -73,7 +76,7 @@ const results = [
     </section>
 
     <section class="decisions">
-      <div><p class="eyebrow">02 / Engineering decisions</p><h2>What counts as a regression?</h2></div>
+      <div><p class="eyebrow">03 / Engineering decisions</p><h2>What counts as a regression?</h2></div>
       <div class="choices">
         <div>
           <h3>Control the order without guessing the timing</h3>
@@ -91,7 +94,7 @@ const results = [
     </section>
 
     <section id="results">
-      <p class="eyebrow">03 / Results</p>
+      <p class="eyebrow">04 / Results</p>
       <h2>What I’ve verified so far</h2>
       <p class="intro">These are development tests on known examples. Each measurement answers a different question about the tool.</p>
       <div class="numbers">
@@ -104,7 +107,7 @@ const results = [
       </details>
     </section>
     <section class="evaluation">
-      <p class="eyebrow">04 / Independent evaluation</p>
+      <p class="eyebrow">05 / Independent evaluation</p>
       <h2>Can it find bugs I haven’t seen?</h2>
       <p class="intro">The next test will compare the standard engine with one that also infers inputs. An independent evaluator will choose documented historical bugs and controls, keep the answers private and record both sets of predictions before grading. Results are pending.</p>
       <div class="bottom"><a class="btn btn--primary" href="/#contact">Get in touch <span aria-hidden="true">→</span></a><a class="link" href="/resume.pdf">View résumé <span aria-hidden="true">↗</span></a></div>
@@ -159,7 +162,7 @@ const results = [
     h1 span { display:inline; }
     .lede { max-width:58ch; }
     .stack { margin-top:14px; }
-    nav { margin-top:7px; gap:0 clamp(10px,4.2vw,26px); }
+    nav { margin-top:7px; gap:0 clamp(9px,2.8vw,22px); }
     nav .link {font-size:.94rem; gap:4px;}
     .diagram ol { grid-template-columns:1fr; gap:26px; padding:24px; }
     .diagram li { display:grid; column-gap:20px; grid-template-columns:22% 1fr; grid-template-rows:auto 1fr; }
@@ -175,6 +178,8 @@ const results = [
   }
   @media (max-width:560px) {
     .hero { padding-top:12px; gap:16px; }
+    nav { column-gap:14px; }
+    nav .link { flex:1 0 calc(50% - 7px); max-width:100%; }
     .hero h1 { font-size:10.2vw; }
     .eyebrow { font-size:.72rem; }
     .stack { font-size:.74rem; }

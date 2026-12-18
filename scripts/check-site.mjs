@@ -139,6 +139,43 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await page.close();
 }
 
+/* ---------- Real CLI recording and cross-player controls ---------- */
+{
+  const cast = '/recordings/warehouse.cast';
+  const raw = readFileSync(new URL('../public' + cast, import.meta.url), 'utf8');
+  const [meta, ...events] = raw.trimEnd().split('\n').map(line => JSON.parse(line));
+  const transcript = events.map(e => e[2]).join('').replaceAll('\r\n','\n');
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.goto(BASE + '/work/regression-finder/', { waitUntil: 'networkidle' });
+  const download = await page.request.get(BASE + cast);
+  ok('download matches the terminal capture', download.ok() && await download.text() === raw && meta.version === 2);
+  const cli = page.locator('#cli');
+  const screen = cli.locator('[data-screen]');
+  const play = cli.locator('[data-cli-play]');
+  ok('transcript exactly matches terminal output', await cli.locator('details pre').textContent() === transcript);
+  await page.locator('[data-quick]').click();
+  await play.click();
+  await page.waitForFunction(() => +document.querySelector('#cli input').value >= 1);
+  ok('playing the recording pauses the illustration', await page.locator('#demo .running').count() === 0);
+  await play.click();
+  await cli.locator('select').selectOption('1');
+  const moments = cli.locator('[data-moment]');
+  for (const [i, expected] of ['rf-eval run','VIOLATED','reserved_after_hold','rf-eval replay','replay passed.','control passed.'].entries()) {
+    const btn = moments.nth(i);
+    await btn.click();
+    const time = Number(await btn.getAttribute('data-moment'));
+    const atTime = events.filter(e => e[0] <= time).map(e => e[2]).join('').replaceAll('\r\n','\n');
+    ok('chapter matches recorded PTY through ' + expected,
+      atTime.includes(expected) && await screen.textContent() === atTime && await btn.getAttribute('aria-current') === 'step');
+  }
+  await cli.locator('input').press('End');
+  ok('playback matches full recording', await screen.textContent() === transcript && (await play.innerText()) === 'Replay');
+  await play.click();
+  await page.locator('[data-quick]').click();
+  ok('illustration pauses the CLI when restarted', await cli.locator('.running').count() === 0);
+  await page.close();
+}
+
 /* ---------- 200% text size ---------- */
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } });
