@@ -1,0 +1,260 @@
+---
+import Base from '../../layouts/Base.astro';
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import { createWheelGestures } from '../../scripts/wheel-gestures';
+import { seq } from '../../../scripts/wheel-models.mjs';
+
+const projects = (await getCollection('work')).sort((a,b) => a.data.order - b.data.order);
+const traces = [
+  { label: 'Three quick swipes', parts: [{dir:1,cutAfterMs:220},{dir:1,cutAfterMs:220},{dir:1}] },
+  { label: 'One long swipe', parts: [{dir:1, peak:110, decay:0.955}] },
+  { label: 'Two spaced swipes', parts: [{dir:1},{pause:400},{dir:1}] }
+].map(({label,parts}) => {
+  const events: number[][] = seq(parts);
+  const gestures = createWheelGestures();
+  const oldSteps:number[] = [], newSteps:number[] = [];
+  // Mirror the previous 50px threshold and idle lock in scripts/wheel-traces.mjs.
+  let last = -Infinity, sum = 0, locked = false;
+  for (const [t,d] of events) {
+    if (t-last >= 220) { sum = 0; locked = false; }
+    last = t;
+    if (!locked && Math.abs(sum += d) >= 50) { oldSteps.push(t); locked = true; }
+    if (gestures.classify(t,d).action === 'step') newSteps.push(t);
+  }
+  return {label, events, oldSteps, newSteps, duration: last};
+});
+---
+<Base title="One swipe, one project — Jeshurun" description="Designing a portfolio that remembers your place across touch, keyboard and trackpad. Try the project picker and compare two gesture models." current="work">
+<article class="story">
+  <header>
+    <div>
+      <p class="tag">Portfolio / Interaction design</p>
+      <h1>One swipe.<br/><em>One project.</em></h1>
+      <p class="intro">A trackpad keeps scrolling after your fingers stop. I wanted a visitor to move through four projects as fast as they liked, without skipping one or losing their place.</p>
+      <p class="credit">Akwasi Otchere Acheampong<br/>Product design, prototyping and frontend development</p>
+      <nav aria-label="Explore the project"><a href="#compare">Compare gestures ↓</a><a href="/">Live portfolio ↗</a></nav>
+    </div>
+    <div class="picker" role="group" aria-label="Interactive project picker">
+      <div class="strip"><span>Interactive prototype</span><span id="count">01 / 04</span></div>
+      <div class="deck">
+        {projects.map(({data:p},i) => <div class="tile" data-pos={i} aria-hidden="true">
+          <div class="window"><i></i><i></i><i></i><span>{p.host}</span></div>
+          <Image src={p.shots[0].src} alt="" widths={[420,800,1080]} sizes="(min-width:900px) 40vw, 80vw" loading={i===0?'eager':'lazy'} draggable="false"/>
+        </div>)}
+      </div>
+      <div class="pager">
+        <button aria-label="Previous project" id="prev" disabled>←</button>
+        <strong aria-live="polite" aria-atomic="true" id="active">{projects[0].data.short}</strong>
+        <button aria-label="Next project" id="next">→</button>
+      </div>
+      <div class="dots">{projects.map(({data:p},i)=><button aria-label={'Show '+p.short} data-name={p.short} aria-pressed={String(i===0)}>0{i+1}</button>)}</div>
+      <p class="note">Swipe horizontally over the cards, use the arrow keys or choose a number.</p>
+    </div>
+  </header>
+  <section>
+    <div class="tag">01 / Wayfinding</div>
+    <div>
+      <h2>What stays still when the work moves?</h2>
+      <p>I designed for two ways of browsing. Someone looking for a particular project should be able to jump to it by name. Someone exploring should be able to skim the work visually. I kept the index as the default and made the spatial view optional.</p>
+      <div class="layouts">
+        <figure>
+          <div class="desktop" aria-hidden="true">
+            <div>{projects.map(({data:p})=><span>0{p.order} &nbsp;{p.short}</span>)}</div>
+            <Image src={projects[2].data.shots[0].src} alt="" width={540}/>
+          </div>
+          <figcaption><b>Desktop · Keep the list in view</b>Hover gives a hint. Only a deliberate selection changes the preview, so the list stays put under the pointer.</figcaption>
+        </figure>
+        <figure>
+          <div class="mobile" aria-hidden="true">
+            {projects.slice(1).map(({data:p})=><Image src={p.phone} alt="" width={260}/>)}
+          </div>
+          <figcaption><b>Phone · Keep the order familiar</b>Below 900 pixels, cards replace the columns. The same numbers let visitors jump directly to a project without swiping.</figcaption>
+        </figure>
+      </div>
+      <p>In spatial view, the camera moves between projects while the controls stay fixed. That introduced a different problem. One physical swipe can send dozens of scroll events. Which ones should count?</p>
+    </div>
+  </section>
+  <section id="compare">
+    <div class="tag">02 / Iteration</div>
+    <div>
+      <h2>The second swipe went missing.</h2>
+      <p>My first version waited for 220 milliseconds of silence after a move. That stopped a long glide from jumping over projects. It also ignored a fresh swipe if the previous one was still slowing down.</p>
+      <div class="lab" role="group" aria-label="Compare gesture recognition">
+        <p class="tag">Simulated trackpad input</p>
+        <div class="switches">{traces.map(({label},i)=><button aria-pressed={String(i===0)}>{label}</button>)}</div>
+        {traces.map(({events,duration,oldSteps,newSteps,label},i)=>
+          <div class="plot" hidden={i!==0}>
+            <div class="strip"><span>Scroll distance per event</span><span>{events.length} events</span></div>
+            <svg viewBox="0 0 640 116" role="img" aria-label={label+' with decaying momentum'}>
+              {events.map(([t,d])=><line x1={4+t/duration*632} x2={4+t/duration*632} y1="114" y2={114-d} stroke="currentColor" stroke-width="3"/>)}
+            </svg>
+            <div class="strip"><span>0 ms</span><span>{duration} ms</span></div>
+            {[['Before',oldSteps],['After',newSteps]].map(([name,steps])=>
+              <div class="row"><b>{name}</b><div class="rail" aria-hidden="true">{(steps as number[]).map(t=><i style={'left:'+t/duration*100+'%'}></i>)}</div><span>{steps.length} {steps.length===1?'move':'moves'}</span></div>)}
+          </div>)}
+        <p id="finding" aria-live="polite">The old rule missed two swipes. The new rule recognized all three without waiting for the glide to end.</p>
+      </div>
+      <p>I changed the question from “Has scrolling stopped?” to “Has a new gesture started?” The picker now looks for a pause, a clear reversal or a renewed push after the motion fades. Each gesture can advance the view once.</p>
+      <p>The revised logic passed <strong>11 of 11 modeled scenarios</strong>, including slow drags, rapid reversals and mouse wheel input. The chart runs the same gesture code as the site against simulated events. A physical trackpad can produce patterns these tests miss.</p>
+      <a href="https://github.com/iamjeshurun/iamjeshurun.com/blob/main/scripts/wheel-traces.mjs">See the test scenarios ↗</a>
+    </div>
+  </section>
+  <section>
+    <div class="tag">03 / Continuity</div>
+    <div>
+      <h2>Back should mean back.</h2>
+      <p>Opening a case study takes you away from the index. If returning always selects the first project, you have to reconstruct where you were. I made the selection survive that trip.</p>
+      <div class="journey" aria-label="Example of returning to the third project">
+        <div><span>Choose 03</span><b>Campus Health</b></div>
+        <div><span>Open project →</span><b>Read the case study</b></div>
+        <div><span>← Back</span><b>03 still selected</b></div>
+      </div>
+      <p>On the homepage, the selected preview expands into the article header. Returning restores the selection and scroll position. Closing spatial view also returns keyboard focus to its launch button.</p>
+      <p>I kept the same controls available with reduced motion. The camera stays still, automatic cycling stops and the next selection appears immediately. The project number and name carry the information that motion would otherwise convey.</p>
+    </div>
+  </section>
+  <section>
+    <div class="tag">04 / Next test</div>
+    <div>
+      <h2>Where does momentum end?</h2>
+      <p>A fast spin of five mouse wheel notches counts as one move in the current design. That’s a choice worth testing. I’d ask people to move from the first project to the third, reverse direction and return from a case study on their own devices.</p>
+      <p>I’d compare intended destinations with actual stops and watch for extra swipes or corrections. That would help distinguish a gesture the picker missed from a control someone couldn’t find.</p>
+      <nav aria-label="Related work"><a href="/">Try the full portfolio ↗</a><a href="/design/insightpulse/">Next study · InsightPulse →</a></nav>
+    </div>
+  </section>
+</article>
+</Base>
+<script>
+  import { createWheelGestures, normaliseDelta } from '../../scripts/wheel-gestures';
+  const panel = document.querySelector<HTMLElement>('.story .picker')!;
+  const items = [...panel.querySelectorAll<HTMLButtonElement>('[data-name]')];
+  const tiles = [...panel.querySelectorAll<HTMLElement>('.tile')];
+  const prev = panel.querySelector<HTMLButtonElement>('#prev')!;
+  const next = panel.querySelector<HTMLButtonElement>('#next')!;
+  let current = 0;
+  function choose(index:number) {
+    current = Math.max(0, Math.min(index,items.length-1));
+    items.forEach((item,i)=>{
+      item.setAttribute('aria-pressed',String(i===current));
+      tiles[i].dataset.pos = String(i-current);
+    });
+    panel.querySelector('#active')!.textContent = items[current].dataset.name!;
+    panel.querySelector('#count')!.textContent = '0'+(current+1)+' / 0'+items.length;
+    prev.disabled=current===0;
+    next.disabled=current===items.length-1;
+  }
+  items.forEach((item,i)=>item.onclick=()=>choose(i));
+  prev.onclick=()=>choose(current-1);
+  next.onclick=()=>choose(current+1);
+  panel.onkeydown=event=>{
+    if(event.altKey||event.metaKey||event.ctrlKey)return;
+    const target = {ArrowLeft:current-1, ArrowRight:current+1, Home:0, End:items.length-1}[event.key];
+    if(typeof target !== 'number')return;
+    event.preventDefault();
+    choose(target);
+    items[current].focus({preventScroll:true});
+  };
+  const deck = panel.querySelector<HTMLElement>('.deck')!;
+  // Only take horizontal input over the cards. Keep vertical scrolling and pinch zoom native.
+  const horizontal = createWheelGestures();
+  deck.addEventListener('wheel', event => {
+    if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const move = horizontal.classify(event.timeStamp, normaliseDelta(event.deltaX,0,event.deltaMode,deck.clientWidth));
+    if (move.action === 'step') choose(current + move.dir);
+  }, {passive:false});
+  deck.onpointerdown=event=>{
+    if(!event.isPrimary || event.button!==0)return;
+    deck.setPointerCapture(event.pointerId);
+    deck.onpointerup=end=>{
+      if(end.pointerId!==event.pointerId)return;
+      const dx=end.clientX-event.clientX;
+      if(Math.abs(dx)>36 && Math.abs(dx)>Math.abs(end.clientY-event.clientY))choose(current-Math.sign(dx));
+    };
+    deck.onlostpointercapture=()=>deck.onpointerup=null;
+  };
+  const switches = [...document.querySelectorAll<HTMLButtonElement>('.switches button')];
+  const messages = [document.querySelector('#finding')!.textContent,
+    'Both rules moved once. The long trail of smaller events belongs to the original swipe.',
+    'Both rules moved twice. The pause gave the old timer enough time to reset.'];
+  switches.forEach((btn,i)=>btn.onclick=()=>{
+    switches.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    document.querySelectorAll<HTMLElement>('.plot').forEach((p,j)=>p.hidden=i!==j);
+    document.querySelector('#finding')!.textContent=messages[i];
+  });
+</script>
+<style>
+  .story{max-width:1280px;padding:0 var(--gutter) 60px;margin:auto;--violet:#beafff;overflow-wrap:anywhere}
+  header,section{display:grid;gap:clamp(24px,5vw,72px);padding:clamp(44px,6vw,88px) 0}
+  header{align-items:center;min-height:76svh}
+  section{border-top:1px solid var(--line-strong)}
+  header>*,section>*{min-width:0}
+  @media(min-width:920px){header{grid-template-columns: .91fr 1.09fr}section{grid-template-columns:1fr 3.25fr}}
+  .tag,.strip,.journey span,.dots button{font:500 .78rem/1.5 var(--font-mono);text-transform:uppercase;letter-spacing:.055em;color:var(--violet)}
+  h1{font-size:clamp(2.9rem,7.1vw,6rem);line-height:.99;letter-spacing:-.067em;margin:24px 0}
+  em{color:var(--violet);font-style:normal}
+  .intro{font-size:clamp(1.14rem,1.6vw,1.35rem);max-width:38ch;line-height:1.45}
+  p,figcaption{color:var(--text-2);max-width:64ch}
+  .credit{font-size:.92rem;margin-top:28px}
+  nav{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:26px}
+  a{display:inline-block;font-size:1rem;font-weight:550;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line-strong)}
+  a:hover{color:var(--violet);text-decoration-color:currentColor}
+  .picker,.lab{border:1px solid #ffffff26;border-radius:24px;padding:clamp(16px,2.4vw,34px);background:var(--bg-raised)}
+  .picker{background:radial-gradient(ellipse at 60% 30%,#4b4173,transparent 68%),#181721;overflow:hidden}
+  .strip,.pager,.dots{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .strip{font-size:.72rem;color:#d4ccef}
+  .deck{position:relative;aspect-ratio:1.42;margin:7% auto 4%;touch-action:pan-y pinch-zoom;user-select:none;cursor:grab}
+  .deck:active{cursor:grabbing}
+  .tile{position:absolute;width:83%;top:7%;left:8.5%;border-radius:12px;border:1px solid #ffffff36;background:#202028;overflow:hidden;opacity:0;transform:translateX(28%) scale(.75) rotate(12deg);box-shadow:0 16px 34px #0006}
+  .tile[data-pos="0"]{transform:none;opacity:1;z-index:3}
+  .tile[data-pos="1"]{transform:translate(12%,-1%) scale(.93) rotate(7deg);opacity:.8;z-index:2}
+  .tile[data-pos="-1"]{transform:translate(-12%,-1%) scale(.93) rotate(-7deg);opacity:.8;z-index:2}
+  .tile[data-pos="2"]{transform:translate(22%,-2%) scale(.83) rotate(13deg);opacity:.45}
+  .tile[data-pos="-2"]{transform:translate(-22%,-2%) scale(.83) rotate(-13deg);opacity:.45}
+  .tile[data-pos="-3"]{transform:translateX(-28%) scale(.75) rotate(-12deg)}
+  :global(html[data-motion="on"]) .tile{transition:transform .42s var(--ease-out),opacity .26s}
+  .window{display:flex;align-items:center;gap:4px;padding:2% 4%;font: .65rem var(--font-mono);color:#c5bfd9}
+  .window i{width:6px;height:6px;border-radius:50%;background:#807993}
+  .window span{margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile img{width:100%;aspect-ratio:1.6;object-fit:cover;object-position:top}
+  button{cursor:pointer;background:transparent;border:1px solid var(--line-strong);min-height:44px;border-radius:24px}
+  .pager button{font-size:1.35rem;width:46px;flex:none}
+  .pager strong{text-align:center;font-size:clamp(1rem,1.7vw,1.35rem);letter-spacing:-.03em}
+  button:disabled{opacity:.4;cursor:default}
+  button:enabled:hover{border-color:var(--violet)}
+  .dots{justify-content:center;gap:4px;margin:12px 0}
+  .dots button{width:44px;border-color:transparent;color:var(--text-2)}
+  .story button[aria-pressed="true"]{background:var(--violet);color:#171029}
+  .note{font-size:.83rem;text-align:center;margin:auto}
+  h2{font-size:clamp(2rem,4vw,3.3rem);letter-spacing:-.045em;text-wrap:balance;max-width:26ch}
+  section p,section>div>a{margin-top:1.1em}
+  .layouts,.journey{display:grid;gap:18px;margin:32px 0}
+  figure{margin:0;min-width:0}
+  figure>div{display:flex;height:210px;align-items:center;overflow:hidden;border-radius:14px;background:#252330;gap:10px;justify-content:center}
+  .desktop{padding:12px}
+  .desktop>div{display:grid;flex:1;gap:12px;font-size:clamp(.63rem,1.05vw,.78rem);line-height:1.2;color:var(--text-3)}
+  .desktop span:nth-child(3){color:var(--violet);font-weight:650}
+  .desktop img{width:54%;border-radius:6px}
+  .mobile img{width:38%;height:184px;object-fit:cover;object-position:top;flex:none;border-radius:10px;opacity:.45}
+  .mobile img:nth-child(2){opacity:1;border:2px solid var(--violet)}
+  figcaption{font-size:.95rem;margin-top:15px}
+  figcaption b{display:block;color:var(--text);margin-bottom:4px}
+  .lab{margin:32px 0}
+  .lab .tag{margin:0}
+  .switches{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 28px}
+  .switches button{font-size:.9rem;padding:6px 16px}
+  .plot svg{width:100%;display:block;color:var(--violet);margin-block:6px;background:repeating-linear-gradient(0deg,transparent 0 24%,#ffffff12 24% 25%)}
+  .plot .strip{letter-spacing:0;flex-wrap:wrap}
+  .row{display:grid;grid-template-columns:56px 1fr 70px;align-items:center;gap:12px;font-size:.9rem;margin-top:16px}
+  .row span{text-align:right}
+  .rail{height:2px;background:#43434f;position:relative}
+  .rail i{position:absolute;background:#c5c9d2;width:11px;height:11px;transform:translate(-50%,-40%);border-radius:50%}
+  .row:last-child .rail i{background:var(--violet);box-shadow:0 0 0 4px #bcafff22}
+  #finding{padding-top:20px;border-top:1px solid var(--line);font-size:1rem}
+  .journey{gap:3px}
+  .journey div{display:grid;background:#211f2f;padding:22px 18px;gap:8px;align-content:start;border-radius:8px}
+  .journey b{font-size:1rem}
+  @media(min-width:720px){.layouts{grid-template-columns:1.16fr 1fr}.journey{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:520px){.deck{margin:10% auto 7%}.switches button{flex:1 1 100%}.strip{font-size:.67rem}.pager{margin-top:1rem}}
+</style>
