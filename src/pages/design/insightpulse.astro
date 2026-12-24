@@ -1,0 +1,192 @@
+---
+import Base from '../../layouts/Base.astro';
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+const {data: product} = (await getEntry('work', 'insightpulse'))!;
+const review = product.workShot!;
+---
+<Base title="InsightPulse — Designing for human review · Jeshurun" description="An interactive product design case study about deciding when to question an AI-generated complaint label." ogImage="/og/insightpulse.png" current="work">
+<article class="study">
+  <header>
+    <div>
+      <div class="kicker">InsightPulse / Product design</div>
+      <h1>When should a person <em>step in?</em></h1>
+      <p class="lead">I designed a way for support teams to see why AI picked a complaint label, spot ambiguous cases and challenge a confident prediction.</p>
+      <p class="byline">Akwasi Otchere Acheampong<br/>Independent project · Interaction design and engineering</p>
+      <nav aria-label="Project links"><a href={product.demo}>Live product ↗</a><a href="/work/insightpulse/">Engineering case study →</a></nav>
+    </div>
+    <div class="stage" id="prototype">
+      <div class="card">
+        <div class="top"><strong>InsightPulse</strong><span>Review prototype</span></div>
+        <blockquote>“I got a <mark>bill</mark> for a <mark>debt</mark> I don’t owe. Now it’s on my credit report.”</blockquote>
+        <label class="toggle"><input id="evidence" type="checkbox" checked/>Show words that influenced the AI</label>
+        <fieldset id="choices">
+          <legend>How would you route this complaint?</legend>
+          <label><input type="radio" name="route" value="Debt collection"/>Debt collection <small>AI · 88%</small></label>
+          <label><input type="radio" name="route" value="Credit reporting"/>Credit reporting <small>Filed category</small></label>
+          <label><input type="radio" name="route" value="Second review"/>Ask another reviewer</label>
+        </fieldset>
+        <button id="save" disabled>Confirm choice →</button>
+        <div hidden id="receipt" tabindex="-1">
+          <h3 id="result"></h3>
+          <p id="reason"></p>
+          <button id="undo">Change my choice ↺</button>
+        </div>
+      </div>
+      <p class="caption">Interactive concept · Adapted from complaint 8092724. The score belongs to the original text. Choices stay on this page.</p>
+    </div>
+  </header>
+
+  <section>
+    <div class="kicker">01 / The problem</div>
+    <div>
+      <h2>One complaint, two reasonable labels.</h2>
+      <p>In this example, the customer disputes a debt and its appearance on a credit report. A collections specialist might focus on the bill. A credit reporting specialist might focus on the record. The model can suggest a theme, but it doesn’t know which problem the customer wants resolved first.</p>
+      <p>I used archived complaints from the Consumer Financial Protection Bureau (CFPB) to explore a support reviewer’s task. My starting assumption was that a reviewer with a long queue needs two things quickly. Which cases deserve attention? What evidence would change my mind?</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">02 / Interaction design</div>
+    <div>
+      <h2>A strikethrough takes sides.</h2>
+      <p>In the live demo I crossed out the filed category to make a disagreement easy to spot. Looking at the card again, I saw a problem. The design declares a winner before the reviewer has read the complaint.</p>
+      <div class="pair">
+        <div><span>Live demo treatment</span><p>CFPB &nbsp; <s>Credit reporting</s></p><p>Model &nbsp; <strong>Debt collection</strong> 88%</p></div>
+        <div><span>Proposed treatment</span><p>○ &nbsp; Debt collection</p><p>○ &nbsp; Credit reporting</p><p>○ &nbsp; Ask another reviewer</p></div>
+      </div>
+      <p>I considered hiding the suggestion until the reviewer picks a category. That gives people an independent first read, but adds a step to every comparison. In the prototype above, I put the complaint first, gave both labels equal weight and left the choice blank. A second review gives someone a way to flag ambiguity without guessing.</p>
+      <a href="#prototype">Return to the prototype ↑</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">03 / Visual evidence</div>
+    <div>
+      <h2>Show the words behind the score.</h2>
+      <p>In this example the model suggests “Fees &amp; interest” with 38% confidence. I put the review flag beside the prediction and highlighted terms in the original sentence so a reviewer can read the surrounding context.</p>
+      <figure>
+        <a href={review.src.src} aria-label="Open the review example at full size"><Image src={review.src} alt={review.alt} widths={[640,1100,1600]} sizes="(max-width: 850px) 94vw, 760px"/></a>
+        <figcaption>Live product · Sample complaint. The highlights show which terms contributed to the prediction. They can’t establish what the customer meant.</figcaption>
+      </figure>
+      <p>The 88% disagreement at the top exposes a limit of this design. Even when the model is confident, its strongest words can draw attention away from the rest of the sentence. Use the toggle in the prototype to compare the highlighted and plain text. I’d test which version reviewers prefer to see first.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">04 / Triage</div>
+    <div>
+      <h2>How much of the queue needs a second look?</h2>
+      <p>My first rule sent about three out of four complaints to review. That left little room to prioritize. I lowered the confidence cutoff from 65% to 40% and measured how many cases would enter the queue.</p>
+      <figure class="chart">
+        <figcaption>Approximate share of complaints flagged for review</figcaption>
+        {[[65,76],[40,36]].map(([cutoff,share])=><div class="bar"><span>{cutoff}% cutoff</span><div><i style={'width:'+share+'%'}></i></div><b>{share}%</b></div>)}
+        <small>2019 complaint benchmark · Lower confidence triggers review</small>
+      </figure>
+      <p>At the 40% cutoff, the queue contained about <strong>36% of complaints and 63% of classification errors</strong> on the 2019 test set. That also means roughly 37% of errors fell outside it. I kept confident disagreements visible in a separate view.</p>
+      <p>The mix changed in the January 2024 demo. Reviewing 29% of labels would surface 55% of disagreements with the CFPB. These figures describe how the queue behaves. Reviewer time and decision quality remain open questions.</p>
+      <a href={product.deep.href}>Read the benchmark notes ↗</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">05 / Next study</div>
+    <div>
+      <h2>Can a reviewer disagree with the AI?</h2>
+      <p>I’d ask support reviewers to route a mix of clear and ambiguous complaints, alternating which version they see first. I’d keep the wording and scores fixed so the layout is the variable.</p>
+      <ol>
+        <li><strong>Interpret the flag.</strong> Show the 38% example. Ask what triggered review and what the highlighted words mean.</li>
+        <li><strong>Challenge the suggestion.</strong> Show the 88% example. Ask reviewers to choose a route and point to the phrase that informed their choice.</li>
+        <li><strong>Recover from a mistake.</strong> Ask them to revise a choice. Observe whether they can find the control and explain the new outcome.</li>
+      </ol>
+      <p>I’d track unassisted completion, time to revise a choice and whether people mistake the suggested label for a verified answer. If the score still dominates their reasoning, I’d test the hidden-suggestion version next.</p>
+      <nav aria-label="Continue exploring"><a href={product.demo+'#disagree'}>Explore disagreements ↗</a><a href="/work/insightpulse/">Engineering case study →</a></nav>
+    </div>
+  </section>
+</article>
+</Base>
+
+<script>
+  const choices = document.querySelector<HTMLFieldSetElement>('#choices')!;
+  const save = document.querySelector<HTMLButtonElement>('#save')!;
+  const receipt = document.querySelector<HTMLElement>('#receipt')!;
+  choices.addEventListener('change', () => save.disabled = false);
+  save.addEventListener('click', () => {
+    const pick = choices.querySelector<HTMLInputElement>('input:checked');
+    if (!pick) return;
+    document.querySelector('#result')!.textContent = pick.value;
+    document.querySelector('#reason')!.textContent = {
+      'Debt collection': 'You kept the model’s suggestion. The disputed bill goes to collections support.',
+      'Credit reporting': 'You kept the filed category. The credit report dispute goes to reporting support.',
+      'Second review': 'You deferred the decision. Both labels stay visible for the next reviewer.'
+    }[pick.value] ?? '';
+    choices.hidden = save.hidden = true;
+    receipt.hidden = false;
+    receipt.focus();
+  });
+  document.querySelector('#undo')!.addEventListener('click', () => {
+    receipt.hidden = true;
+    choices.hidden = save.hidden = false;
+    choices.querySelector<HTMLInputElement>('input:checked')?.focus();
+  });
+</script>
+
+<style>
+  .study{--lime:#dcff55;max-width:1250px;margin:auto;padding:0 var(--gutter) 48px;overflow-wrap:anywhere}
+  header,section{display:grid;align-items:start;gap:clamp(28px,5vw,76px);padding:clamp(42px,6vw,92px) 0}
+  header{align-items:center;padding-block:clamp(28px,3.4vw,56px)}
+  section{border-top:1px solid var(--line-strong)}
+  @media(min-width:900px){header{grid-template-columns:1fr 1.05fr}section{grid-template-columns:1fr 3fr}}
+  .kicker,.top span,.pair span{font:500 .78rem/1.5 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--lime)}
+  h1{font-size:clamp(3rem,6.2vw,5.4rem);text-wrap:balance;line-height:.98;letter-spacing:-.065em;margin:24px 0}
+  em{font-style:normal;color:var(--lime);white-space:nowrap}
+  h2{font-size:clamp(2rem,3.6vw,3.2rem);letter-spacing:-.045em;max-width:25ch;text-wrap:balance}
+  p,li{color:var(--text-2);max-width:65ch}
+  section p,li,section a{margin-top:1.1em}
+  section a{display:inline-block}
+  strong{color:var(--text)}
+  .lead{font-size:clamp(1.12rem,1.6vw,1.38rem);line-height:1.48;max-width:36ch}
+  .byline{margin:30px 0;font-size:.91rem}
+  nav{display:flex;gap:12px 24px;flex-wrap:wrap}
+  a{font-size:.97rem;font-weight:550;text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line-strong)}
+  a:hover{color:var(--lime);text-decoration-color:currentColor}
+  .stage{background:radial-gradient(#3e4430 .8px,transparent 1px) 0 0/13px 13px,#191d14;border-radius:24px;padding:clamp(12px,3vw,42px);border:1px solid #343a27}
+  .card{padding:clamp(17px,2vw,30px);background:#101113;border-radius:17px;border:1px solid #44483a;box-shadow:0 12px 38px #0005}
+  .top{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .top span{font-size:.66rem}
+  blockquote{font-size:clamp(1.22rem,1.75vw,1.55rem);letter-spacing:-.025em;line-height:1.36;margin:24px 0 12px}
+  mark,button{background:var(--lime);color:#15170e}
+  mark{border-radius:4px;padding:0 .08em}
+  .card .toggle{border:none;background:none;padding:5px 0;font-size:.86rem;color:var(--text-2)}
+  .card:has(#evidence:not(:checked)) mark{color:inherit;background:none}
+  .caption,figcaption,small{font-size:.84rem;line-height:1.5;color:var(--text-2)}
+  .caption{margin:16px 4px 0;background:#191d14}
+  fieldset{margin:22px 0 0;border:0;padding:0;min-width:0}
+  legend{font-size:.93rem;font-weight:600;padding:0 0 6px}
+  label{display:flex;align-items:center;gap:9px;padding:11px;margin:6px 0;border:1px solid var(--line-strong);border-radius:10px;cursor:pointer;font-size:.96rem;flex-wrap:wrap}
+  label:hover,label:has(:checked){border-color:var(--lime);background:#dcff550c}
+  input{margin:0;accent-color:var(--lime);width:17px;height:17px}
+  small{margin-left:auto}
+  button{width:100%;border:0;border-radius:50px;cursor:pointer;font-weight:650;font-size:.96rem;margin-top:12px;min-height:46px}
+  button:disabled{background:#303239;color:#bbc0c8;cursor:default}
+  button:enabled:hover{background:#efffa4}
+  #receipt{margin-top:32px;padding:20px 0;border-top:1px solid var(--line-strong)}
+  #receipt p{margin:14px 0}
+  .pair{display:grid;gap:14px;margin:30px 0}
+  @media(min-width:650px){.pair{grid-template-columns:1fr 1fr}}
+  .pair div,.chart{padding:clamp(16px,2vw,28px);border-radius:16px;background:var(--bg-raised);border:1px solid var(--line-strong)}
+  .pair p{margin-top:10px;font-size:1rem}
+  .pair div:first-child span{color:var(--text-2)}
+  figure{margin:30px 0}
+  figure a{margin:0;display:block}
+  figure img{border:1px solid var(--line-strong);border-radius:14px;width:100%}
+  figcaption{margin-top:12px}
+  .chart figcaption{font-size:1rem;color:var(--text);margin:0 0 20px}
+  .bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin:14px 0;font:500 .88rem var(--font-mono)}
+  .bar div{background:#303239;border-radius:3px}
+  i{display:block;height:20px;border-radius:3px;background:#a3aaba}
+  .bar:last-of-type i{background:var(--lime)}
+  ol{padding-left:1.35em}
+  li{padding-left:.5em}
+  li::marker{font-family:var(--font-mono);color:var(--lime)}
+</style>
